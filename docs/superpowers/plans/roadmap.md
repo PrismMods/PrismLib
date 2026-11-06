@@ -19,8 +19,9 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
 
 - [x] **Plan 7: Facet 0.2.** Built 2026-11-07 on Facet branch `facet-0.2` (88 commits, unmerged; in-game 500/0). The new parts, skinning hooks, the animation speed shared across versions,
   wheel ticks counted once per frame, and zh/ja font fallback.
-- [ ] **Plan 8: the PrismLib.UI suite skin,** worn by Prism · Settings, the debug window, the layout editor
-  chrome and Toast. Also the `anim.duration` setting, in ms.
+- [x] **Plan 8: the PrismLib.UI suite skin,** worn by Prism · Settings, the debug window, the layout editor
+  chrome and Toast. Also the `anim.duration` setting, in ms. Built 2026-11-07 on branch `suite-ui` in PrismLib, Topaz,
+  Sapphire and CamDisplay (unmerged, unpushed; in-game LayoutProbe 140/0, CamDisplay self-test 45/0).
 - [ ] **Plan 9: Quartz joins PrismLib.** Bridge, shipping, the runtime store joining the copy rules, and a
   layout target for every on-screen element. Can run alongside plans 7 and 8.
 - [ ] **Plan 10: the new Quartz menu shell** behind "Experimental: new menu": sidebar, tabs, search, Home,
