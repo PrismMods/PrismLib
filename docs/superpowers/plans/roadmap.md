@@ -17,7 +17,7 @@ call.
 
 Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
 
-- [ ] **Plan 7: Facet 0.2.** The new parts, skinning hooks, the animation speed shared across versions,
+- [x] **Plan 7: Facet 0.2.** Built 2026-11-07 on Facet branch `facet-0.2` (88 commits, unmerged; in-game 500/0). The new parts, skinning hooks, the animation speed shared across versions,
   wheel ticks counted once per frame, and zh/ja font fallback.
 - [ ] **Plan 8: the PrismLib.UI suite skin,** worn by Prism · Settings, the debug window, the layout editor
   chrome and Toast. Also the `anim.duration` setting, in ms.
