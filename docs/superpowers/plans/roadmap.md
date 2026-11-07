@@ -31,8 +31,14 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
   `facet-preview`, with fixes on Facet `facet-0.2` and PrismLib `suite-ui` (unmerged, unpushed). In game:
   beside the other mods 187/0 and 207/0; Quartz alone 181/0 with a 16 ms first open; without Facet 8/0;
   without PrismLib.UI 174/0.
-- [ ] **Plan 11 and on: Quartz pages move to the new menu,** in this order: Overlay (with preview panes),
-  Visuals, Gameplay, Tweaks, Editor, TUF settings.
+- [ ] **Plan 11: the user's first-look fixes, then the Overlay pages with live previews.** Plan
+  `2026-11-07-11-quartz-overlay-pages.md`, with its inventory, preview design and the user's feedback in the
+  folder of the same name.
+  - The fixes: round switches, sidebar icons, a 1.2× default scale, clean edges, and switches that don't
+    re-animate.
+  - The previews borrow each overlay's real canvas into a render texture.
+- [ ] **Plan 12 and on: the rest of Quartz's pages move to the new menu,** in this order: Visuals, Gameplay,
+  Tweaks, Editor, TUF settings. Judgement choices as coloured tiles come with the Gameplay and Visuals pages.
 
 ## Next (user, 2026-11-07: "This will be the next task")
 
