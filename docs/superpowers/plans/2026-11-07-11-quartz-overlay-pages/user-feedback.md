@@ -29,3 +29,14 @@ Verbatim:
   - Track radius = SwitchHeight/2; knob radius = knob size/2.
   - Update the LayoutProbe and Quartz Suite checks that pin a 2px switch radius.
   - It overrides the spec's "sharp-cornered switch, not a dot" line (user, 2026-11-07): update the spec's component table.
+
+## Second look (same evening), with a screenshot of the Settings page's Menu card
+
+The user's words: "dropdown arrow has no padding towards right, input fields/dropdowns and switches do not align".
+
+Controller findings:
+- In the screenshot, the text field ("K") and the dropdown box ("Option") end about 12 px left of the switches' right edge. The dropdown's ▾ sits on the box's right border.
+- `Ui.Btn` gives every button `marginRight = Sizes.Gap`. The dropdown's button keeps that margin inside its new cell, so the box ends Gap short of the cell. The arrow is pinned `right = ControlPad` from the cell's edge, which lands it on, or past, the box's border.
+- Text fields and other value controls carry their own trailing margins too. A switch has none.
+- Fix: zero the trailing margin of every value control in a row's control column, so they all end on the row's right padding. Pin the dropdown arrow `ControlPad` inside the button's border box.
+- The check: in a card holding one of each control, every control's `worldBound.xMax` is equal (± 1 px), and the dropdown arrow's right edge sits ≥ `ControlPad` − 1 inside the box's right edge.

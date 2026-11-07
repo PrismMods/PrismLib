@@ -146,11 +146,14 @@ Expected: no `FAIL` line, and the last line is `DONE pass=<n> fail=0`. Re-run on
   - The rail draws it left of the title, inside the same row: a square of `Sizes.Icon` (new field, default 16), a gap of `Sizes.Gap`, and the label after it.
   - Tint: `TextMuted` when the item is not active, `Text` when active, through `style.unityBackgroundImageTintColor` driven by the theme's roles. No literal colours.
   - Items without an icon keep their current left edge. The rail also keeps it for items with an icon, and the label shifts right.
+- **Every value control in a row ends on the same right edge.** That covers the switch, the slider's number field, the text field, the dropdown box, the colour swatch, the key field and the action button. Today `Ui.Btn` and the field builders leave a trailing `marginRight = Sizes.Gap`, so dropdowns and text fields end about 12 px left of switches (user, second look). Zero the trailing margin of controls placed in a row's control column. Keep inter-control gaps as left margins.
+- **The dropdown's ▾ sits `Sizes.ControlPad` inside the box's right border.** Today it is pinned from the cell's edge and lands on the border.
 - **Pill switches (user's choice).** `Suite.Wear` sets `s.SwitchRadius = s.SwitchHeight / 2f` and `s.KnobRadius = (s.SwitchHeight - 4f) / 2f`. Every other radius stays `Tokens.Radius` (2).
 
 - [ ] **Step 1: Failing tests.**
   - In Facet's offline or AutoTest (whichever can see layout), a switch built with `true` and attached has `knob.style.left` already at the on position on its first frame, with no running animation. Assert the knob's `resolvedStyle.left` equals `on` after one layout pass.
   - A `NavItem` with an `Icon` draws an element named `<title>-icon` of width `Sizes.Icon`, left of its label.
+  - In Facet's autotest, a card holds one Toggle, Slider, Text, Dropdown, Colour, Key and Action row. Every control's `worldBound.xMax` is equal (± 1 px), and the dropdown's `-arrow` right edge is ≥ `Sizes.ControlPad − 1` inside the box's `worldBound.xMax`.
   - In LayoutProbe, change the radius assertion at `AutoTest.Suite.cs:198` to `sz.SwitchRadius == sz.SwitchHeight / 2f && sz.KnobRadius == (sz.SwitchHeight - 4f) / 2f`.
 - [ ] **Step 2: Run** Facet's `test.sh` and its autotest. Expected: FAIL on the snap and icon checks.
 - [ ] **Step 3: Implement** the three changes.
@@ -158,7 +161,7 @@ Expected: no `FAIL` line, and the last line is `DONE pass=<n> fail=0`. Re-run on
   - Refresh both lib copies and check their md5s are equal.
   - Run `./dev.sh` with explicit REPOS, then LayoutProbe in game: the suite checks PASS.
 - [ ] **Step 5: Commit.**
-  - Facet: `fix: paint a new switch in place instead of sliding it in`, then `feat: draw an optional icon beside a sidebar entry`.
+  - Facet: `fix: paint a new switch in place instead of sliding it in`, then `feat: draw an optional icon beside a sidebar entry`, then `fix: end every row control on the same right edge and inset the dropdown arrow`.
   - PrismLib: `chore: refresh Facet 0.2`, then `feat: give the suite round switches`.
 
 ### Task 2: The new menu's first-look fixes (Quartz)
@@ -178,6 +181,7 @@ Expected: no `FAIL` line, and the last line is `DONE pass=<n> fail=0`. Re-run on
 - [ ] **Step 1: Write `FacetSelfTestChecks.Polish`.**
   - **Scale:** with `Conf.UIScale` 0.85, `Window.Scale ≈ 1.2` (± 0.001). Update the two Settings asserts to `/ 0.85f * 1.2f`.
   - **Icons:** every rail item whose category has an icon has a visible `-icon` child.
+  - **Control edges:** on `settings.main`, every row's control in the first card ends at the same `worldBound.xMax` (± 1 px). That is the user's second-look screenshot: hotkey field, modifier dropdown, two switches.
   - **Edges:** on `home.overview`, `features.main`, `settings.main` and `visuals.effectremover`, after 2 frames, every direct child of the page content with `display != None` has `worldBound.xMin` and `xMax` equal to the first card's, ± 1 px.
   - **No slide-in:** toggle a feature from its Features tile, wait for the page rebuild (3 frames), then check that every switch's knob `resolvedStyle.left` already sits at its state's position on the first frame after the rebuild.
 - [ ] **Step 2: Run** the self-test. Expected: FAIL on scale, icons and edges. The slide-in check already passes once Task 1 is in the rig.
