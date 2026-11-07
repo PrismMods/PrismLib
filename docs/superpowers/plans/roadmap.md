@@ -22,8 +22,10 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
 - [x] **Plan 8: the PrismLib.UI suite skin,** worn by Prism · Settings, the debug window, the layout editor
   chrome and Toast. Also the `anim.duration` setting, in ms. Built 2026-11-07 on branch `suite-ui` in PrismLib, Topaz,
   Sapphire and CamDisplay (unmerged, unpushed; in-game LayoutProbe 140/0, CamDisplay self-test 45/0).
-- [ ] **Plan 9: Quartz joins PrismLib.** Bridge, shipping, the runtime store joining the copy rules, and a
-  layout target for every on-screen element. Can run alongside plans 7 and 8.
+- [x] **Plan 9: Quartz joins PrismLib.** Bridge, shipping, the runtime store joining the copy rules, and a
+  layout target for every on-screen element. Built 2026-11-07 on Quartz branch `facet-preview`, plus `suite-ui`
+  in PrismLib, Topaz, Sapphire and CamDisplay (unmerged, unpushed; in game ML beside mods 204/0, UMM ko-KR 203/0,
+  Quartz alone 207/0). Topaz, Sapphire and Quartz must release together (one Ctrl+Z poller per press).
 - [ ] **Plan 10: the new Quartz menu shell** behind "Experimental: new menu": sidebar, tabs, search, Home,
   the Features grid and Settings. Plan 6's preview button goes behind the switch.
 - [ ] **Plan 11 and on: Quartz pages move to the new menu,** in this order: Overlay (with preview panes),
@@ -53,4 +55,11 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
 - [ ] **Quartz-only first open is 70.6 ms** against a 50 ms target: one noisy sample, plan 6 residual P27.
   The idea is to pre-build the window hidden after warm-up.
 - [ ] **PrismLib's next release ships Facet in its feed** before any mod release that needs it.
+- [ ] **One undo per Ctrl+Z, decided in one place.** Today each mod gates its own poll (only the Prism-window
+  claim holder polls; nobody while the layout editor is open, spotted by its surface name `PrismLayoutEditor`).
+  Edge cases remain: nobody retakes a dropped debug claim, so Ctrl+Z goes dead; Quartz notices another mod's
+  editor only through its own targets. A once-per-frame undo stamp in Facet or PrismLib.UI, like `HandleEscape`,
+  would replace every per-mod gate.
+- [ ] **The layout editor's undo steps outlive its session:** an undo from another Facet window after the editor
+  closes still reaches layout targets.
 - [ ] **Facet's GitHub repository and the pushes:** the user's call.
