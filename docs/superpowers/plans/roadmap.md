@@ -26,8 +26,11 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
   layout target for every on-screen element. Built 2026-11-07 on Quartz branch `facet-preview`, plus `suite-ui`
   in PrismLib, Topaz, Sapphire and CamDisplay (unmerged, unpushed; in game ML beside mods 204/0, UMM ko-KR 203/0,
   Quartz alone 207/0). Topaz, Sapphire and Quartz must release together (one Ctrl+Z poller per press).
-- [ ] **Plan 10: the new Quartz menu shell** behind "Experimental: new menu": sidebar, tabs, search, Home,
-  the Features grid and Settings. Plan 6's preview button goes behind the switch.
+- [x] **Plan 10: the new Quartz menu shell** behind "Experimental: new menu": sidebar, tabs, search, Home,
+  the Features grid and Settings. Plan 6's preview button goes behind the switch. Built 2026-11-07 on Quartz
+  `facet-preview`, with fixes on Facet `facet-0.2` and PrismLib `suite-ui` (unmerged, unpushed). In game:
+  beside the other mods 187/0 and 207/0; Quartz alone 181/0 with a 16 ms first open; without Facet 8/0;
+  without PrismLib.UI 174/0.
 - [ ] **Plan 11 and on: Quartz pages move to the new menu,** in this order: Overlay (with preview panes),
   Visuals, Gameplay, Tweaks, Editor, TUF settings.
 
@@ -60,6 +63,17 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
   Edge cases remain: nobody retakes a dropped debug claim, so Ctrl+Z goes dead; Quartz notices another mod's
   editor only through its own targets. A once-per-frame undo stamp in Facet or PrismLib.UI, like `HandleEscape`,
   would replace every per-mod gate.
+- [ ] **Prism · Settings closes on the Escape that cancels a key capture** when other Prism mods are loaded.
+  The panel has no Escape handler that knows about captures, and PrismLib.UI has no public "raise" for an open
+  panel. Quartz's own windows already handle both.
+- [ ] **Quartz's new-menu labels for a switched-off feature go English in Korean.** A feature's name keys
+  unload with it, so its stub page, Home tile and Features tile lose the translation until it is back on.
+  Fix in plan 11.
+- [ ] **Facet's own autotest fails 18 hover and animation checks beside Prism mods.** Each bridge writes
+  `anim.duration` into Facet's animation speed every frame, which fights the autotest. It needs a test-only
+  pause.
+- [ ] **The new menu's search pays about 0.5 s again after any feature toggle,** because it rebuilds the
+  classic pages, as the classic search does.
 - [ ] **The layout editor's undo steps outlive its session:** an undo from another Facet window after the editor
   closes still reaches layout targets.
 - [ ] **Facet's GitHub repository and the pushes:** the user's call.
