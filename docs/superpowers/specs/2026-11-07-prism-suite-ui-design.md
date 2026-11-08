@@ -127,8 +127,8 @@ What the tour found (screenshots and per-page inventory are in the session scrat
 The accent comes from each mod: Quartz's configured accent, Topaz periwinkle, Sapphire blue. These are a
 starting point; the builder tunes them on screen.
 
-**Shape.** Corner radius 2px everywhere (switch knobs included). Lines are 1px. No shadows except under
-popups.
+**Shape.** Corner radius 2px everywhere except the switch, which is a pill track with a round knob (the
+user's choice, 2026-11-07). Lines are 1px. No shadows except under popups.
 
 **Type.** One sans face, two weights. Page title 17px, row label 13px, help text 11–12px muted, card headers
 11px uppercase with letter spacing. Sizes are at UI scale 1.0.
@@ -150,7 +150,7 @@ popups.
 | Page header | Title, one-line description, and the feature's on/off switch on the right. It replaces today's first row, "Use this feature". |
 | Card | A titled group of rows. The header is uppercase and muted, with optional actions on the right ("All · None"). Rows are split by lines inside the card. |
 | Row | Label, optional muted help line, and the control on the right. |
-| Switch | A sharp-cornered switch, not a dot. |
+| Switch | A rounded switch (pill track, round knob) — the user's choice, 2026-11-07; everything else keeps 2px corners. |
 | Slider | A thin track with a typed value field. The label sits outside the bar. |
 | Dropdown | A compact box on the right, never "Label: Value" across the row. |
 | Tile grid | Toggle tiles, optionally colour-coded with a coloured left edge and a tint when on. Used for judgements, the Features page and Home's quick switches. |
