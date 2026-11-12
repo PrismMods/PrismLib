@@ -70,7 +70,7 @@ What the tour found (screenshots and per-page inventory are in the session scrat
 ## Anti-goals (a failure even if it technically works)
 
 - Rounded, slow or bright: anything that brings back the "sloppy" feel.
-- A wall of identical rows, or a page where the layout editor is the first thing a new player meets.
+- A wall of identical rows.
 - Facet turning into "the Quartz look": a style baked into the engine instead of supplied by PrismLib.UI.
 - The new menu breaking the old one, or a player losing a setting by switching between them.
 
@@ -82,9 +82,12 @@ What the tour found (screenshots and per-page inventory are in the session scrat
 2. **Features page as compact tiles**, five across. Each tile has a name and an on/off switch, grouped under
    category headers, with a filter box and All/On/Off chips. Clicking a tile opens its settings; the switch
    only turns it on or off. Mockup: `features-grid-a.html`.
-3. **Settings first.** The menu hotkey opens the settings window: on Home the first time, and after that on
-   the page you left. The layout editor is a mode you choose, from an "Edit layout" button on Home and an
-   "Edit layout →" link on every feature page that has an on-screen element.
+3. **The hotkey keeps the old flow** (the user, 2026-11-12, reversing "settings first"). The menu hotkey opens
+   the layout reposition screen as it does today, and its Settings button opens the settings window: the new
+   menu when the switch is on (on Home the first time, after that on the page you left), else the old panel.
+   Closing the new menu opened that way goes back to the reposition screen, as the old panel does. The new
+   menu also offers an "Edit layout" button on Home and an "Edit layout →" link on every feature page that
+   has an on-screen element.
 4. **Home has no screen miniature.** It holds quick switches (compact tiles), a few status lines and the Edit
    layout button. Mockup: `home.html`, option A, without its screen preview.
 5. **Judgement choices as a grid of tiles in each judgement's colour**, not a list. The same tile grid serves
@@ -213,7 +216,8 @@ pages not yet moved jump to the old menu.
 
 **Rollout.**
 - A switch, "Experimental: new menu", lives in Quartz's old Settings page. It is off by default. When on, the
-  menu hotkey opens the new menu, and the old menu stays reachable from it.
+  layout reposition screen's Settings button opens the new menu (the hotkey still opens that screen), and the
+  old menu stays reachable from the new one.
 - Plan 6's visible "Open in the new menu (preview)" button on the Effect Remover page goes behind that switch.
 - **Order of pages:** the shell first (sidebar, tabs, search, Home, Features, Settings), then Overlay pages,
   where previews matter most, then Visuals, Gameplay, Tweaks, Editor and TUF.
