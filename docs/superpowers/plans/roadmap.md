@@ -31,26 +31,44 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
   `facet-preview`, with fixes on Facet `facet-0.2` and PrismLib `suite-ui` (unmerged, unpushed). In game:
   beside the other mods 187/0 and 207/0; Quartz alone 181/0 with a 16 ms first open; without Facet 8/0;
   without PrismLib.UI 174/0.
-- [ ] **Plan 11: the user's first-look fixes, then the Overlay pages with live previews.** Plan
-  `2026-11-07-11-quartz-overlay-pages.md`, with its inventory, preview design and the user's feedback in the
-  folder of the same name.
-  - The fixes: round switches, sidebar icons, a 1.2× default scale, clean edges, and switches that don't
-    re-animate.
+- [x] **Plan 11: the user's first-look fixes, then the Overlay pages with live previews,** then smooth
+  scrolling in every Prism window. Built 2026-11-08 to 2026-11-13 on Quartz `facet-preview`, Facet
+  `facet-0.2`, and `suite-ui` in PrismLib, Topaz, Sapphire and CamDisplay (unmerged, unpushed). In game:
+  Quartz facet 445/0, prism 213/0, Facet autotest 607/18 (the known 18), CamDisplay 47/0, LayoutProbe 153/1
+  (the known first-open hitch). Plan `2026-11-07-11-quartz-overlay-pages.md`.
+  - The fixes: round switches, sidebar icons, a 1.2× default scale, clean edges, switches that don't
+    re-animate, the hub on the menu hotkey, sidebar modes, native OS cursors in Quartz.
   - The previews borrow each overlay's real canvas into a render texture.
-- [ ] **Plan 12 and on: the rest of Quartz's pages move to the new menu,** in this order: Visuals, Gameplay,
-  Tweaks, Editor, TUF settings. Judgement choices as coloured tiles come with the Gameplay and Visuals pages.
+  - Smooth scrolling: PrismLib's `scroll.smooth` (Prism · Settings › Animation, default on), copied by every
+    mod into Facet's shared flag; Facet glides 200 ms × animation speed; Quartz's classic menu follows it.
+
+## Now: the key viewer editor, Topaz on the suite menu, and every remaining page
+
+Spec `2026-11-13-key-viewer-editor-and-menus-design.md` (2026-11-13; the user approved each mockup, the
+written spec was finished while they slept, so its marked calls are theirs to check).
+
+- [ ] **Plan 12: Facet parts for the key viewer editor** (`2026-11-13-12-facet-key-viewer-parts.md`):
+  the selectable canvas, the selection inspector with "Mixed", snapshot undo steps, the menu bar and context
+  menu, the card grid, the friendlier API and the clean-up. On Facet `facet-0.2`.
+- [ ] **Plan 13: the Key Viewer editor page and the layout switcher in Quartz**
+  (`2026-11-13-13-key-viewer-editor.md`): the editor frame and switcher in PrismLib.UI, Quartz's model behind
+  an adapter, the two-column page.
+- [ ] **Plan 14: the shared suite shell** (`2026-11-13-14-shared-suite-shell.md`): Quartz's new-menu shell
+  moves into PrismLib.UI so Topaz can wear the same menu.
+- [ ] **Plan 15: Topaz on the suite menu,** with Quartz's key viewer model, the same editor and switcher, and
+  its presets converted on first load.
+- [ ] **Plan 16: Quartz's remaining settings pages:** Visuals, Gameplay, Tweaks, Editor, TUF settings,
+  Settings › Updates and Font. Judgement choices as coloured tiles come with them, and the Facet parts only
+  these pages use.
+- [ ] **Plan 17: the pages that aren't settings forms:** the TUF Levels and Packs browsers, Panels' reorder
+  list, Profiles, Import, Addons (settings tabs native, custom tabs linked to classic), Developer.
 
 ## Next (user, 2026-11-07: "This will be the next task")
 
-- [ ] **Topaz's and Sapphire's own uGUI menus move onto the suite look,** so every Prism mod looks the
-  same.
+- [ ] **Sapphire's own uGUI menu moves onto the suite look.** Topaz's moves in plan 15.
 
 ## Later
 
-- [ ] **Rebuild Quartz's pages that aren't settings forms** with new Facet parts (an image card grid and a
-  reorder list): the TUF Levels and Packs browsers, Panels' reorder list, and the Profiles, Import,
-  Addons-manager and Calibration flows.
-- [ ] **The Key Viewer canvas editor** on Facet.
 - [ ] **A way for addons to add pages to the new menu.**
 - [ ] **New menu becomes the default, then the classic menu is removed.** This can only happen once every
   page above has moved, and it is the user's call.
@@ -82,4 +100,18 @@ Spec `2026-11-07-prism-suite-ui-design.md`, approved 2026-11-07.
   classic pages, as the classic search does.
 - [ ] **The layout editor's undo steps outlive its session:** an undo from another Facet window after the editor
   closes still reaches layout targets.
+- [ ] **Undo of an anchor change in Quartz's new menu doesn't restore the offsets the anchor reset.**
+  Record the anchor and the offsets as one undo step (`ShellRows.SetAnchor`). Classic has no undo, so it is not
+  a regression.
+- [ ] **The first Prism window of a session opens with a ~75 ms hitch** in LayoutProbe (target 50 ms), also on
+  builds before plan 11.
+- [ ] **Preview rendering costs ~1 ms, against 0.2–0.3 ms earlier,** and flakes Quartz's 1 ms [perf] ceiling under
+  load. An A/B against older builds gave the same, so the cause is outside plan 11; it is all `Camera.Render`.
+- [ ] **A clean-room native cursor for the suite,** so Topaz and Sapphire get OS cursors too. Quartz's
+  `NativeCursor` is another author's GPL code and stays in Quartz.
+- [ ] **In-game test runs with Quartz loaded through MelonLoader** should also back up `UserLibs/Params.xml` and
+  `Log.txt`.
+- [ ] **Quartz's Calibration popup preview sits under the hub card** (also on Quartz's main branch).
+- [ ] **Topaz's and Sapphire's uGUI menus don't follow smooth scrolling** (their Facet windows do).
+- [ ] **Facet's page navigation gives up restoring a scroll offset** when the page lays out a frame late.
 - [ ] **Facet's GitHub repository and the pushes:** the user's call.
