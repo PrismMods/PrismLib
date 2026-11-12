@@ -197,7 +197,7 @@ Rule: the sample shows only outside a level. In a level, the pane shows the real
 | Judgement | In `UpdateMultiLabel`/`UpdateCompact`, `previewing && !GameStats.InGame ? Sample[i] : Judgement.SlotCount(i)`, with a fixed 9-slot sample row. |
 | Progress Bar | In `GetProgressValues`, `previewing && !InGame` gives `start = 0, now = 0.42f`, so the fill, gradient and outline show. Frame the Line style as a centred slice at true size (it spans the screen width). |
 | Key Viewer | `show = … \|\| arranging \|\| previewing`. Keys light from real input, which is "live" for free. Frame the union of `root` and `footRoot` (the rect `RefreshDragBounds` already computes). |
-| Panels | Live `GameStats` values, as while arranging today (zeros outside a level). Optional later: per-`StatDef` sample strings. Frame the union of the active `LivePanel.Rect`s; this is usually most of the screen, so the pane scales down. |
+| Panels | Live `GameStats` values, as while arranging today (zeros outside a level). Optional later: per-`StatDef` sample strings. Frame only the last shown `LivePanel.Rect`, at true size, and nothing when none shows (the note says why). The union of the active rects is usually most of the screen, and scaled down to fit it left the text too small to judge the font the page edits. |
 | Calibration popup | A `BeginPreview` twin of `BeginReorganize`: no `EnsureEventSystem`, no drag object. The popup sorts at 32760, but in world space that does not matter. Low priority. |
 | Practice | Same pattern as Combo. |
 
