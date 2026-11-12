@@ -21,6 +21,12 @@ Build scenes (from `globalgamemanagers`): `scnSplash`, `scnLevelSelect`, `scnCLS
   rule like "scnEditor means the editor" hides things during every custom level. Verified
   2026-11-06 (CamDisplay context log: `scene=scnEditor … editorPlaying=True` while the user
   played). Official levels play in their world scene (`N-X`).
+- **`scrController.instance.EnterLevel("1-1", false)` from the level select loads `scnGame`, not
+  `1-X`.** `gameworld` is true and `paused` false 0.8 s later, with the level waiting for its
+  first key. `scnGame.Play` has already run by then, so anything that counts attempts on it
+  (Quartz's PlayCount) counts one with no key pressed, and the game writes `currentLevel` into
+  `User/data.sav` (and `data.sav.old`). A self-test that enters a level must snapshot and restore
+  both. Verified 2026-11-10 (Quartz in-level self-test log; PlayCount 3 → 4 before the restore).
 - **Restarting a level does not change scene.** `scrController.Awake_Rewind` fires on every
   start and retry; `SceneManager.activeSceneChanged` does not. Verified 2026-11-06 (Topaz hook log
   plus CamDisplay's scene-change log over four retries).
@@ -156,5 +162,9 @@ Topaz's key limiter lets Alt chords through while its menu is open.
   wait for the DONE line, read the log.
 - To see what the game did with the camera or other OS services: `/usr/bin/log show --predicate
   'processID == <pid>'`. In zsh, bare `log` is a shell builtin and prints nothing useful.
+- **Launching the game resets macOS HID idle once, about 6 s in,** as its window comes up, with
+  no user input. A low `HIDIdleTime` right after a launch is not proof that the user is at the
+  Mac; sample it once a second through the run instead. Verified 2026-11-10 (idle climbed to
+  89 s, dropped to 0 once after the launch, then climbed unbroken).
 - `screencapture` raises a screen-recording consent prompt on recent macOS; unattended runs should
   rely on logs, not screenshots.
