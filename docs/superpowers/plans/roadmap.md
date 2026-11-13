@@ -56,11 +56,12 @@ written spec was finished while they slept, so its marked calls are theirs to ch
 - [ ] **Plan 14: the shared suite shell** (`2026-11-13-14-shared-suite-shell.md`): Quartz's new-menu shell
   moves into PrismLib.UI so Topaz can wear the same menu.
 - [ ] **Plan 15: Topaz on the suite menu,** with Quartz's key viewer model, the same editor and switcher, and
-  its presets converted on first load.
-- [ ] **Plan 16: Quartz's remaining settings pages:** Visuals, Gameplay, Tweaks, Editor, TUF settings,
+  its presets converted on first load. Two parts, in order: `2026-11-13-15-topaz-suite-menu.md`, then
+  `2026-11-13-15b-topaz-suite-menu.md`.
+- [ ] **Plan 16: Quartz's remaining settings pages** (`2026-11-13-16-quartz-settings-pages.md`): Visuals, Gameplay, Tweaks, Editor, TUF settings,
   Settings › Updates and Font. Judgement choices as coloured tiles come with them, and the Facet parts only
   these pages use.
-- [ ] **Plan 17: the pages that aren't settings forms:** the TUF Levels and Packs browsers, Panels' reorder
+- [ ] **Plan 17: the pages that aren't settings forms** (`2026-11-13-17-quartz-non-form-pages.md`): the TUF Levels and Packs browsers, Panels' reorder
   list, Profiles, Import, Addons (settings tabs native, custom tabs linked to classic), Developer.
 
 ## Next (user, 2026-11-07: "This will be the next task")
