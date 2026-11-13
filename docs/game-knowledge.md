@@ -77,6 +77,12 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   need an unlocked session. Verified 2026-11-06.
 - `Application.dataPath` on macOS is `…/ADanceOfFireAndIce.app/Contents` (not `…/Resources/Data`).
   Walk up to the `.app` instead of counting levels. Verified 2026-11-06.
+- **`GC.GetAllocatedBytesForCurrentThread()` reads 0 in this game**, even across code that
+  certainly allocates, so it cannot measure an allocation budget. Instead, measure heap growth with
+  `GC.GetTotalMemory(false)` over many synchronous iterations (about 2000), with
+  `GarbageCollector.GCMode = Disabled` around the loop (restored in `finally`). Calibrate against a
+  known allocation, such as 2000 × 128-byte arrays (about 0.3 MB): heap size moves in whole blocks,
+  so a single iteration reads nothing. Verified 2026-11-13 (Facet 0.2 autotest, macOS, MelonLoader).
 - A runtime UI Toolkit panel accepts synthetic input: `PointerDownEvent.GetPooled(new Event {…})`
   with panel coordinates, sent through `root.panel.visualTree.SendEvent`. Buttons answer
   `NavigationSubmitEvent`. The real mouse still sends its own move events in between, so a still
