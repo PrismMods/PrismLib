@@ -55,6 +55,10 @@ written spec was finished while they slept, so its marked calls are theirs to ch
   an adapter, the two-column page.
 - [ ] **Plan 14: the shared suite shell** (`2026-11-13-14-shared-suite-shell.md`): Quartz's new-menu shell
   moves into PrismLib.UI so Topaz can wear the same menu.
+- [ ] **Plan 13b: Alt+K opens the shared layout editor** (`2026-11-13-13b-altk-shared-layout-editor.md`):
+  with Quartz's new menu on, the menu hotkey opens PrismLib's layout editor with a bar of mod buttons
+  (Quartz: Settings, Layouts) from a per-mod action registry in PrismLib.dll; the classic hub stays when
+  the new menu is off. Runs after plan 14 and before plan 15.
 - [ ] **Plan 15: Topaz on the suite menu,** with Quartz's key viewer model, the same editor and switcher, and
   its presets converted on first load. Two parts, in order: `2026-11-13-15-topaz-suite-menu.md`, then
   `2026-11-13-15b-topaz-suite-menu.md`.
