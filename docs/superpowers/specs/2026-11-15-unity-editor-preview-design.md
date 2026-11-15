@@ -1,6 +1,6 @@
 # Unity editor preview bench for Prism UI
 
-Date: 2026-11-15. Status: draft for approval.
+Date: 2026-11-15. Status: approved 2026-11-15; revised after the proof of concept.
 
 ## Intent
 
@@ -22,8 +22,8 @@ What the bench buys:
 
 1. A Unity 6000.3.25f1 project, `PrismMods/PrismPreview`, that compiles Facet's current source and
    opens Facet's existing Gallery in Play mode.
-2. Edit Facet source in its worktree, and the preview picks the change up on the next recompile, with no
-   build or copy step.
+2. Edit Facet source in its worktree, and the preview picks the change up with no build step. A sync
+   copies changed files into the project, and the editor recompiles.
 3. A scripted, headless-capable check: open the project, play, open the Gallery, read the console,
    save a Game view screenshot (for agents and future plans). The editor window is visible and takes focus while it runs.
 4. Room to add **one mod screen at a time** later (user's choice: "3, start with parts").
@@ -45,7 +45,7 @@ What the bench buys:
 - Disrupting the running key viewer program (plans 17, 15A, 13b, 15B). Those plans stay code-built,
   do not use the bench, and the bench never builds into or writes to their worktrees.
 - A preview that silently drifts from what ships (for example a forked copy of Facet source). It must
-  compile the live files.
+  compile copies of the live files, re-synced before every look and never hand-edited.
 
 ## Constraints (verified 2026-11-15)
 
@@ -63,15 +63,17 @@ What the bench buys:
 - **The Gallery is loader-free:** in `Facet.Mod/`, only `Main.cs` names a loader. `Gallery*.cs` uses
   Facet plus one call to `Main.Log`.
 - **`bin/` and `obj/` sit inside `Facet/`** and hold generated `.cs` (`Facet.AssemblyInfo.cs`). Unity
-  would compile those too (duplicate attributes), so the project cannot link the whole folder.
+  would compile those too (duplicate attributes), so the project cannot take the whole folder.
 - **IL2CPP is not a factor.** Facet UI is Mono-only already; the IL2CPP and KeyViewer builds ship no
   Facet menu (`Quartz.csproj`).
 - **Quartz CI** builds against stubs and never sees this project; nothing changes there.
 
 ## Approaches considered
 
-- **A. Link the source (chosen).** The preview project links Facet's `.cs` files and compiles them
-  in two asmdefs. Fastest loop (save, recompile, Play), full debugger, no Facet repo change.
+- **A. Compile the source in the editor (chosen).** The preview project brings in Facet's `.cs` files
+  and compiles them in two asmdefs. Fastest loop (save, sync, recompile, Play), full debugger, no Facet
+  repo change. First drafted as per-file symlinks; the proof of concept showed that Unity does not
+  reliably re-read a symlink's target (see Proof of concept), so the files are copied by a sync script.
   Trade-off: the editor compiles Facet itself, so it is not the shipped binary byte for byte; the
   in-game autotest remains the proof.
 - **B. Drop in built DLLs.** Exactly what ships, but each look costs build + copy + reimport, and the
@@ -109,18 +111,23 @@ PrismPreview/
   Packages/
     com.prism.facet/
       package.json
-      Facet/      Facet.0.2.asmdef  + per-file symlinks to Facet-0.2/Facet/**/*.cs
-      Gallery/    Facet.Mod.asmdef  + symlinks to Facet-0.2/Facet.Mod/Gallery*.cs
+      Facet/      Facet.0.2.asmdef  + copies of Facet-0.2/Facet/**/*.cs      (synced, gitignored)
+      Gallery/    Facet.Mod.asmdef  + copies of Facet-0.2/Facet.Mod/Gallery*.cs (synced, gitignored)
                   MainShim.cs       `Facet.Mod.Main.Log` -> Debug.Log (stands in for Main.cs)
   tools/
-    link.sh       (re)creates the symlinks from FACET_SRC (default ../Facet-0.2)
-    check.sh      headless check: open, play, Gallery, console errors, screenshot
+    sync.sh       copies the source in from FACET_SRC (default ../Facet-0.2); --watch keeps doing it
+    check.sh      the visual check: sync, play, open each Gallery window, console errors, screenshots
 ```
 
-- **Per-file symlinks, not a folder link,** because `bin/`/`obj/` would otherwise be compiled.
-  `link.sh` removes stale links and links every `*.cs` under `Facet/` (excluding `bin`, `obj`) and
-  `Facet.Mod/Gallery*.cs`. A new Facet file needs one `tools/link.sh` re-run; `check.sh` runs it
-  first and warns when the set changed.
+- **Copies, not symlinks.** The proof of concept found that Unity does not reliably re-read a symlink's
+  target. `sync.sh` mirrors every `*.cs` under `Facet/` (excluding `bin`, `obj`) and
+  `Facet.Mod/Gallery*.cs` into the package folders. It deletes copies whose source is gone, rewrites only
+  files whose content changed (so the editor recompiles only for real edits), and leaves the asmdefs and
+  `MainShim.cs` alone. `--watch` re-syncs on change (`fswatch`, if installed, else a 1 s poll) for working
+  by hand. `check.sh` always syncs first. The copies are gitignored and never edited in place: a change
+  made there would be overwritten on the next sync.
+- **Flattened names.** A file is copied as its path with `/` turned into `_` (`Core/Bind.cs` becomes
+  `Core_Bind.cs`), so two folders cannot collide.
 - **Asmdef names match the shipped assemblies** (`Facet.0.2`, `Facet.Mod`) so `InternalsVisibleTo`
   keeps working and the Gallery sees what it sees in game.
 - **`FACET_SRC` picks the worktree** (Facet-0.2 today, `Facet` main or a later minor tomorrow).
@@ -132,7 +139,7 @@ PrismPreview/
 
 - **By hand:** open the project, open `Preview.unity`, Play; the Gallery appears in the Game view;
   Window > UI Toolkit > Debugger, pick the Gallery panel.
-- **By agent (`tools/check.sh`):** `link.sh`; `unity open` (or batch editor); wait ready;
+- **By agent (`tools/check.sh`):** `sync.sh`; `unity open` (or batch editor); wait ready;
   `unity command editor.playmode start`; the PreviewMenu command opens the Gallery and waits for
   `WarmUp.Drawn`-equivalent (one drawn frame); read console errors; save
   `PrismPreview/Screenshots/<time>.png`; stop Play. It exits non-zero on a compile error or any console
@@ -143,11 +150,9 @@ PrismPreview/
   launches may take focus. A truly headless run would mean rendering Facet's privately created
   `PanelSettings` into a RenderTexture by reflection. That is a separate mechanism, out of scope here.
   Like the rig, `check.sh` refuses a locked screen.
-- **Picking up edits** (decision: drafter's call). Edits land in Facet-0.2, outside the project, so Unity's
-  file watcher may not see a save made through a symlink. `check.sh` always forces an asset refresh
-  before playing. By hand, press Cmd+R if a change does not show. The proof of concept checks whether
-  the editor's refresh on regaining focus picks up symlinked edits by itself. If it does not, the
-  fallback is a refresh-on-change watcher in `tools/`.
+- **Picking up edits.** `check.sh` syncs, then forces an asset refresh (`AssetDatabase.Refresh` through
+  `script eval`) and waits for compilation to finish before playing. By hand, run `tools/sync.sh --watch`;
+  the editor sees the copies change when it regains focus, or press Cmd+R.
 - **What the check shows** (decision: drafter's call). It opens the Gallery's main window, then the Parts
   window and the Editor window, waits for each to draw a frame, and saves one screenshot per window.
   The Editor window's per-frame key polling (`GalleryEditor.PollKeys`) is not required to work in
@@ -177,12 +182,28 @@ construction and their tests. The bench adds a viewer and changes no shipped fil
   up, minus loader calls).
 - Screenshot resolution and naming.
 
+## Proof of concept (2026-11-15)
+
+Done by hand in `PrismMods/PrismPreview` (not yet in git):
+
+- **Installed:** the `unity` CLI at `~/.unity/bin/unity`, editor 6000.3.25f1 arm64 at
+  `/Applications/Unity/Hub/Editor/6000.3.25f1`, and a Personal licence (the user activated it and accepted
+  the editor's terms dialog on first open). `com.unity.pipeline` 1.0.0 is in the project manifest.
+- **Compiles unchanged:** 67 Facet files plus `Gallery*.cs` built as `Facet.0.2` and `Facet.Mod` with
+  0 errors and 0 warnings; `InternalsVisibleTo` works.
+- **Draws:** in Play mode the Gallery, Parts and Editor windows render, console clean.
+  `PreviewHost` boots itself with `[RuntimeInitializeOnLoadMethod]`, so no scene asset is needed.
+- **CLI commands that work:** `unity command editor.playmode start|stop`,
+  `capture game_view --output-path <png>`, `console get --level warn`,
+  `script eval --code 'Facet.Mod.GalleryParts.Open();'`, `script recompile_status`.
+- **Symlinks fail:** an edit to a symlink's target was not compiled after `AssetDatabase.Refresh`,
+  `ImportAsset(ForceUpdate)` or `touch -h` on the link, and re-creating the link gave a value one edit
+  behind. A plain file in the same folder updated every time. Hence the copy layout above.
+- **Seen, not investigated:** windows are faintly see-through (rows of a window behind show); captures
+  look soft because `capture game_view` downsamples a 1386×781 Retina Game view to 1280×720 (pass
+  `--width/--height` or fix the Game view size). Compare both against the game before calling either a bug.
+
 ## Next step
 
-The user picks one:
-
-- **Plan:** `superpowers:writing-plans` turns this into an implementation plan, run after the user okays
-  the installs.
-- **Proof of concept:** install the editor (with the user's go-ahead and sign-in), hand-make the
-  project, and see the Gallery render in Play mode. It answers the one real unknown (Facet compiling
-  and drawing unchanged in the 6000.3 editor) before any plan is written.
+Turn this into an implementation plan (`superpowers:writing-plans`): sync script, the PoC files
+tidied into git, `check.sh`, and a short skill for the bench.
