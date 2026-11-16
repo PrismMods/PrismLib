@@ -727,6 +727,15 @@ The user, verbatim: "I want it to look like the old menu (translucent shadow was
 
 **Commits:** P (PrismLib.UI look + probe checks), Q (adopt + checks); refresh PrismLib.UI in every game copy and Q/lib in one build; no Facet rebuild unless the look truly needs a Facet change (then implementer-context.md "When F changes").
 
+### Task 8c: The old hub's buttons, logo and wordmark in the shared look
+
+Task 8b gave the hotkey menu the wash, the transparent window and centred labels, but its in-game screenshots (sdd folder, *t8b2.png) show faint suite buttons about 28 px tall with 12 px text and a 56 px logo, barely readable over the game art. The old Quartz hub (same folder, quartz-shortcut-classic-hub-*.png; code in UICore.Reorganize.cs and the classic hub's builder) has solid accent buttons about 240x56 with large centred text (Close in a dark neutral fill), a ~120 px logo and the QUARTZ wordmark under it. The user asked for it to "look like the old menu".
+
+- Add to PrismLib.UI's HubLook (shared; no numbers copied into Quartz): a hub button look (solid accent fill, the old hub's size, radius, text size and colours, read from the classic code; a neutral fill for Close/the last button; hover/pressed/focus states visible), a hub logo size, and an optional wordmark line under the logo (text given by the mod: Quartz passes "QUARTZ"; SuiteHub passes its adapter's mod name).
+- SuiteHub and QuartzShortcut both use it. Older PrismLib.UI: Quartz keeps Task 8b's fallback.
+- Checks (RED then GREEN): probe `hub look:` and Quartz `shortcut:` checks for button size/fill alpha 1/text size, logo size, wordmark present; Korean labels fit; zero GC on reopen.
+- In-game runs per Task 8's set (probe; Quartz A and C facet + prism); PASS lists keep every earlier check. New Unity ScreenCapture shots of the old hub, the new Quartz menu (en and ko) and DemoSuite's SuiteHub; judge the match yourself side by side and say what still differs.
+
 ### Task 9: Final runs, older copies and docs
 
 **Files:**
