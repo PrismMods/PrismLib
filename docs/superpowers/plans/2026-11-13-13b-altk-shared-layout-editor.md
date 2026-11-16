@@ -706,6 +706,27 @@ internal static bool Close();   // hides its editor; false when it was not showi
   - `feat: open Quartz's shortcut menu on the menu hotkey when the new menu is on` (`LayoutHotkey.cs`, `UICore.Visibility.cs`, `PrismBridge.Layout.cs`, `QuartzLayout.cs`, `QuartzShortcut.cs`);
   - `test: check the menu hotkey's shortcut menu and the way back` (the self-test files).
 
+### Task 8b: The old menu's look, shared by every Prism mod (user request 2026-11-16)
+
+The user, verbatim: "I want it to look like the old menu (translucent shadow wash over screen, transparent UI window background, centered text on buttons. And share this style across all prism mods". The old menu is Quartz's classic hotkey hub (UICore.Reorganize.cs: EnterReorganize / the centred hub over the reposition screen).
+
+**Look (match the old hub; read its colours, alpha and fade from the classic code, do not guess):**
+- A translucent dark wash over the whole screen behind the window, fading in and out with it.
+- The window itself has no fill and no border: transparent background; the logo and buttons float on the wash.
+- Button labels centred (horizontally and vertically) in full-width buttons.
+- Clicks on the wash behave as they did on the old hub (check the classic code: close or swallow); keyboard/Escape unchanged from Task 8.
+
+**Shared, not copied:** the look lives once in PrismLib.UI (Toolkit), as the hotkey-menu look every mod uses:
+- `SuiteHub` (the shared hotkey window) gets it, so every mod on SuiteHub inherits it (LayoutProbe's DemoSuite shows it).
+- Quartz's `QuartzShortcut` uses the same PrismLib.UI look (one shared entry point, e.g. a `Skin`/`Theme` helper or SuiteHub's own builder), with no colour, alpha or layout numbers copied into Quartz. With an older PrismLib.UI that lacks it, Quartz keeps its current card look (probe by reflection, NoInlining, one log line), never crashes.
+- List which mods use SuiteHub today. Topaz is postponed by the user: no Topaz change; note in the report what Topaz/Sapphire/CamDisplay would need to adopt it (one line each).
+
+**Rules:** zero GC on open/close after the first build; built once; the wash is a separate full-screen element on the same surface (below the window), pickingMode per the old hub's behaviour; works under the suite look and the plain Facet look; Korean labels fit.
+
+**Checks (RED then GREEN):** LayoutProbe `hub look:` checks (wash present, full-screen, alpha equals the shared token; window background alpha 0 and no border; every button label centred) and the same three as Quartz `shortcut:` checks. In-game runs per Task 8's set (probe; Quartz A and C facet + prism); PASS lists keep every earlier check. Screenshots via Unity ScreenCapture (no OS capture, no screen takeover) of: the old classic hub, the new Quartz shortcut menu, and SuiteHub in DemoSuite; put them side by side in the report and judge the match yourself.
+
+**Commits:** P (PrismLib.UI look + probe checks), Q (adopt + checks); refresh PrismLib.UI in every game copy and Q/lib in one build; no Facet rebuild unless the look truly needs a Facet change (then implementer-context.md "When F changes").
+
 ### Task 9: Final runs, older copies and docs
 
 **Files:**
