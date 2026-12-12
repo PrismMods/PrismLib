@@ -92,6 +92,14 @@ namespace PrismLib.UI.Toolkit
             header.style.paddingLeft = s.Line + s.Pad;
         }
 
+        /// Lines a tab row up with the page by its names, not its pills: the first name starts where the page's text does.
+        internal static void AlignTabs(UnityEngine.UIElements.VisualElement row)
+        {
+            if (row == null) return;
+            var s = Facet.Theme.For(row).Sizes;
+            row.style.paddingLeft = s.Pad - s.ControlPad;   // a tab's name sits a Line and a ControlPad into it
+        }
+
         /// Puts a mod's accent on its suite theme, with white text on it wherever white reads.
         public static void SetAccent(Facet.Theme t, Color accent)
         {

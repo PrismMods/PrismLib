@@ -210,7 +210,7 @@ namespace PrismLib.UI.Toolkit
                 ? SuiteModel.TabIndex(keyed, _going.Key, _going.Feature)
                 : SuiteModel.TabIndex(keyed, CurrentPage, _currentFeature);
             var row = Facet.Tabs.Pages(p, items, tab);
-            Suite.AlignHeader(row.Element);
+            Suite.AlignTabs(row.Element);
             if (p.panel != null) TabRow = row;
         }
 

@@ -176,7 +176,7 @@ namespace PrismLib.UI.Toolkit
             _window.ShowSearch(Words.Own("Search settings…"), q => { _query = q; Paint(); });
 
             _tabs = new Tabs(_window.Body, _ => Paint());
-            Suite.AlignHeader(_tabs.Element);
+            Suite.AlignTabs(_tabs.Element);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;
