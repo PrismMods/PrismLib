@@ -184,6 +184,12 @@ with different scalers stack correctly. Quartz follows the same convention.
 - PrismLib.UI is being adopted screen by screen. Interface code moves here when more than one mod
   would otherwise keep its own copy; code that depends on one mod's state stays in that mod.
 
+## Good to know
+
+- **Unofficial.** PrismLib isn't made by or affiliated with 7th Beat Games.
+- **Stability.** Mods and mod loaders can crash the game or make it unstable. After the game updates, uninstall your mod loader, then install it again once your mods support the new version.
+- **Major AI use.** AI tools wrote much of this project's code and documentation. People direct, review and test the work.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). The mods that use PrismLib are licensed under GPL-3.0; a permissive
