@@ -61,7 +61,7 @@ namespace PrismLib.UI.Toolkit
             if (!string.IsNullOrEmpty(mod) && !_mods.Contains(mod)) _mods.Add(mod);
             _write = write;
             if (_surface == null && !Build()) return;
-            _body.text = Words.OwnF("{0} updated. Restart the game now to load the new version?", string.Join(Words.Own(" and "), _mods.ToArray()));
+            _body.text = Words.OwnF("{0} updated. Restart the game to load the new version.", string.Join(Words.Own(" and "), _mods.ToArray()));
             _rememberRow.style.display = _write != null ? DisplayStyle.Flex : DisplayStyle.None;
             _surface.Visible = true;
         }
@@ -82,26 +82,51 @@ namespace PrismLib.UI.Toolkit
             dim.pickingMode = PickingMode.Position;
             _surface.Root.Add(dim);
 
-            var card = Ui.Card(dim);
-            card.style.width = 440f;
-            var sz = Facet.Theme.For(card).Sizes;
-            Ui.Text(Words.Own("Restart to finish updating"), card, sz.Title);
-            _body = Ui.Text("", card);
-            _body.style.whiteSpace = WhiteSpace.Normal;
-            _body.style.marginTop = sz.Gap;
-            _body.style.marginBottom = sz.Gap;
+            // Celestine's notice card: bold title, dim body, the switch before its label, the main button first.
+            var floating = Suite.Floating(Theme.For(dim));
+            Theme.Set(dim, floating);
+            using (Theme.Use(floating))
+            {
+                var card = Ui.Card(dim);
+                card.style.width = 360f;
+                var sz = floating.Twin.Sizes;
+                Ui.SetPadding(card, sz.Pad);
+                var title = Ui.Text(Words.Own("Restart to finish updating"), card, 14f);
+                title.style.unityFontStyleAndWeight = FontStyle.Bold;
+                title.style.whiteSpace = WhiteSpace.Normal;
+                _body = Ui.Muted("", card);
+                _body.style.whiteSpace = WhiteSpace.Normal;
+                _body.style.marginTop = sz.Gap / 2f;
 
-            _remember = false;
-            _rememberRow = Widgets.Toggle(card, Words.Own("Remember my choice"), false, v => _remember = v,
-                Words.Own("Change it later in Prism · Settings")).parent;
+                _remember = false;
+                var toggle = Widgets.Toggle(card, Words.Own("Remember my choice"), false, v => _remember = v,
+                    Words.Own("Change it later in Prism · Settings"));
+                // The whole row, not the box Facet keeps the switch in: that one goes before the label.
+                VisualElement box = toggle;
+                while (box.parent.parent != card) box = box.parent;
+                _rememberRow = box.parent;
+                _rememberRow.Insert(0, box);
+                _rememberRow.style.justifyContent = Justify.FlexStart;
+                _rememberRow.style.paddingLeft = 0f;
+                _rememberRow.style.marginTop = sz.Gap / 2f;
+                box.style.flexGrow = 0f;
+                box.style.marginLeft = 0f;
+                box.style.marginRight = sz.Gap;
 
-            var buttons = Ui.Row(card);
-            buttons.style.justifyContent = Justify.FlexEnd;
-            buttons.style.marginTop = sz.Gap;
-            Ui.Btn(Words.Own("Later"), () => Choose(Later), buttons);
-            var restart = Ui.Btn(Words.Own("Restart now"), () => Choose(Restart), buttons);
-            restart.style.marginRight = 0f;
-            Ui.Highlight(restart, true);
+                var buttons = Ui.Row(card);
+                buttons.style.marginTop = sz.Gap;
+                var restart = Ui.Btn(Words.Own("Restart now"), () => Choose(Restart), buttons);
+                Facet.Paint.Look(restart, floating.Twin.Looks.AccentButton);
+                var later = Ui.Btn(Words.Own("Later"), () => Choose(Later), buttons);
+                foreach (var b in new[] { restart, later })
+                {
+                    b.style.height = 31f;
+                    b.style.paddingTop = 0f; b.style.paddingBottom = 0f;
+                    b.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    b.style.paddingLeft = 12f; b.style.paddingRight = 12f;
+                    b.style.marginLeft = 0f; b.style.marginRight = sz.Gap;
+                }
+            }
             return true;
         }
 

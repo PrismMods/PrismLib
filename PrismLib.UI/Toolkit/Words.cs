@@ -136,7 +136,7 @@ namespace PrismLib.UI.Toolkit
             { "Add stop", "스톱 추가" },
             { "Remove stop", "스톱 제거" },
             { "Restart to finish updating", "재시작하면 업데이트가 끝납니다" },
-            { "{0} updated. Restart the game now to load the new version?", "{0} 업데이트를 설치했습니다. 새 버전을 불러오도록 지금 게임을 다시 시작할까요?" },
+            { "{0} updated. Restart the game to load the new version.", "{0} 업데이트를 설치했습니다. 게임을 다시 시작하면 새 버전을 불러옵니다." },
             { " and ", ", " },
             { "Remember my choice", "선택 기억하기" },
             { "Change it later in Prism · Settings", "나중에 Prism · 설정에서 바꿀 수 있습니다" },
