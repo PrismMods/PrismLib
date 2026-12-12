@@ -138,6 +138,9 @@ namespace PrismLib.UI.Toolkit
             var w = new Facet.Window(surface.Root, id, a.Title, new Rect(0f, 0f, MinWidth, 160f));
             _window = w;
             w.Raised += () => surface.BringToFront();
+            // Nothing here to undo, size or close a second way: Close, Escape and the hotkey all close it.
+            w.TitleBarRight.style.display = DisplayStyle.None;
+            w.Root[w.Root.childCount - 1].style.display = DisplayStyle.None;   // the resize grip, which Window adds last
             if (a.Logo.HasValue)
             {
                 // The hub leads with the mod's logo at the shared size, its name under it, as the old hotkey hub did.
