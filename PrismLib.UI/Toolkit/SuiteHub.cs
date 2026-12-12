@@ -147,7 +147,7 @@ namespace PrismLib.UI.Toolkit
                 _logo = new VisualElement { name = "hub-logo", pickingMode = PickingMode.Ignore };
                 _logo.style.backgroundImage = new StyleBackground(a.Logo.Value);
                 w.Body.Add(_logo);
-                HubLook.Logo(_logo, a.HubName == null ? null : a.HubName.ToUpperInvariant());
+                HubLook.Logo(_logo, a.Title == null ? null : a.Title.ToUpperInvariant());
             }
             // A column, as the old hub stood its buttons: the window stays one button wide however many a mod adds.
             var row = Facet.Ui.Box(w.Body);

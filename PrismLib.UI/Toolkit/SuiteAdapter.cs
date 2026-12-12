@@ -96,8 +96,6 @@ namespace PrismLib.UI.Toolkit
         public virtual bool ReturnFromLayout { get { return true; } }
         /// Just before the shell reopens after the layout wait.
         public virtual void OnReturning() { }
-        /// The name written under the hub's logo, in capitals; null leaves the logo alone.
-        public virtual string HubName { get { return Title; } }
         /// The hub's own buttons, asked once when it builds.
         public virtual IList<SuiteHubButton> HubButtons() { return new SuiteHubButton[0]; }
         /// The mod's hotkey as the player reads it ("Alt+T"), named in the hub's footer; null names none.
