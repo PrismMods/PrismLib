@@ -29,10 +29,20 @@ namespace PrismLib.UI.Toolkit
             // TitleBar is free to be the inset step text fields are filled with.
             t[Role.Panel] = Window; t[Role.TitleBar] = Inset; t[Role.Rail] = Window;
             t[Role.Row] = Group; t[Role.RowHover] = Raised; t[Role.RowAlt] = RaisedHover;
-            t[Role.Line] = Line; t[Role.PanelBorder] = Line; t[Role.Off] = Line;
+            t[Role.Line] = Line; t[Role.Off] = Line;
             t[Role.Text] = Text; t[Role.TextMuted] = Muted; t[Role.Danger] = Danger;
+            Tint(t);
             Shape(t);
             return t;
+        }
+
+        /* What follows the accent: Celestine's chosen-option tint (a little accent in the window's grey) and its lighter
+           accent, for a hover and a focus ring. The tint lives in PanelBorder: every border here is drawn in Line. */
+        internal static void Tint(Facet.Theme t)
+        {
+            var accent = t[Role.Accent];
+            t[Role.PanelBorder] = Color.Lerp(Window, accent, 0.23f);
+            t[Role.Focus] = Color.Lerp(accent, Color.white, 0.14f);
         }
 
         /// SUIT, Celestine's menu face, from the game's celestine/Fonts, for HostOptions.SansFonts. Null without
@@ -79,7 +89,7 @@ namespace PrismLib.UI.Toolkit
             var t = new Theme();
             t.Accent = from.Accent;
             var w = t.Twin;
-            w[Role.Panel] = RaisedHover; w[Role.PanelBorder] = CardEdge;
+            w[Role.Panel] = RaisedHover; w[Role.Line] = CardEdge;
             w[Role.RowHover] = Grey(0x3E); w[Role.RowAlt] = Grey(0x48); w[Role.Off] = Grey(0x4C);
             return t;
         }
@@ -105,6 +115,7 @@ namespace PrismLib.UI.Toolkit
         {
             t.SetAccent(accent);
             t[Role.AccentText] = InkOn(accent, t[Role.AccentText]);
+            Tint(t);
             t.Notify();
         }
 
@@ -146,26 +157,26 @@ namespace PrismLib.UI.Toolkit
             var k = t.Looks;
             // No outlines: a control is its fill. Only focus draws one.
             k.Button = new Look { Bg = Role.RowHover, Text = Role.Text, HoverBg = Role.RowAlt, PressedBg = Role.Line,
-                SelectedBg = Role.Line, SelectedText = Role.Accent, FocusBorder = Role.Focus };
+                SelectedBg = Role.PanelBorder, SelectedText = Role.Text, FocusBorder = Role.Focus };
             k.DangerButton = new Look { Bg = Role.RowHover, Text = Role.Danger, HoverBg = Role.RowAlt, PressedBg = Role.Line,
                 SelectedBg = Role.Danger, SelectedText = Role.AccentText, FocusBorder = Role.Focus };
             k.FlatButton = new Look { Text = Role.Text, FocusBorder = Role.Focus };
-            k.AccentButton = new Look { Bg = Role.Accent, Text = Role.AccentText, FocusBorder = Role.Focus };
+            k.AccentButton = new Look { Bg = Role.Accent, Text = Role.AccentText, HoverBg = Role.Focus, PressedBg = Role.Accent, FocusBorder = Role.Focus };
             // Rows lie flat on the window: no card behind them, no line between them, no hover.
             k.Row = new Look();
             k.RailItem = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text };
             k.Field = new Look { Bg = Role.TitleBar, Text = Role.Text, Border = Role.TitleBar, FocusBorder = Role.Focus };
             k.Ring = new Look { FocusBorder = Role.Focus };
             k.Chrome = new Look { Bg = Role.Panel };
-            k.Card = new Look { Bg = Role.Panel, Border = Role.PanelBorder };
+            k.Card = new Look { Bg = Role.Panel, Border = Role.Line };
             k.Group = new Look();
             // The preview stage's look.
             k.Stage = new Look { Bg = Role.Row, Border = Role.Line };
-            k.Switch = new Look { Bg = Role.Off, SelectedBg = Role.Accent, FocusBorder = Role.Focus };
+            k.Switch = new Look { Bg = Role.Off, HoverBg = Role.TextMuted, SelectedBg = Role.Accent, FocusBorder = Role.Focus };
             k.Knob = new Look { Bg = Role.Text };
             k.Track = new Look { Bg = Role.Off };
             k.Fill = new Look { Bg = Role.Accent };
-            k.Thumb = new Look { Bg = Role.Accent };
+            k.Thumb = new Look { Bg = Role.Accent, HoverBg = Role.Focus };
             // A tab is the rail's pill; nothing underlines it, and the rail has no bar.
             k.Tab = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text, FocusBorder = Role.Focus };
             k.Indicator = new Look();

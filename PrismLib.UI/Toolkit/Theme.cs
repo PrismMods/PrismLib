@@ -66,6 +66,7 @@ namespace PrismLib.UI.Toolkit
         {
             _scratch.SetAccent(accent);
             Twin[Facet.Role.Accent] = accent; Twin[Facet.Role.Focus] = accent;
+            if (_suite) Suite.Tint(Twin);
             Twin[Facet.Role.AccentText] = _suite ? Suite.InkOn(accent, _scratch[Facet.Role.AccentText]) : _scratch[Facet.Role.AccentText];
         }
 
