@@ -5,15 +5,15 @@ using UnityEngine.UIElements;
 
 namespace PrismLib.UI.Toolkit
 {
-    /* The small window a mod's hotkey opens: the adapter's buttons, then Settings and Close, and the hotkey named in
-       the footer. Settings is a round trip: the suite menu it opens shows the hub again when it closes, once. Edit
-       layout stepping the menu aside is no close, and the hotkey or Dispose ends the trip. A button with Showing makes
-       the same trip through whatever it opened (Tick). Built on first Show, kept until Dispose. */
+    /* The small window a mod's hotkey opens, the suite menu's header over a short list: the adapter's buttons, then
+       Settings, and the hotkey named under them. Settings is a round trip: this window grows into the menu, and the
+       menu's close shrinks back to the hub, once. Edit layout stepping the menu aside is no close, and the hotkey or
+       Dispose ends the trip. A button with Showing makes the same trip through whatever it opened (Tick). Built on
+       first Show, kept until Dispose. */
     public sealed class SuiteHub : IDisposable
     {
-        // The buttons are the shared hub buttons (HubLook).
-        private static readonly float ButtonWidth = HubLook.ButtonWidth, ButtonHeight = HubLook.ButtonHeight;
-        private const float IconSize = 24f, MinWidth = 360f;
+        // At a scale of 1.
+        private const float Width = 344f, ButtonHeight = 40f, IconSize = 16f;
 
         private readonly SuiteShell _shell;
         private Facet.Surface _surface;
@@ -21,8 +21,6 @@ namespace PrismLib.UI.Toolkit
         // Every button in the column, with its Visible (null: always).
         private readonly List<KeyValuePair<VisualElement, Func<bool>>> _row = new List<KeyValuePair<VisualElement, Func<bool>>>();
         private VisualElement _rowElement;
-        // The big logo over the column, with the mod's wordmark (null without an adapter logo).
-        private VisualElement _logo;
         // Settings opened the menu: its next close brings the hub back.
         private bool _trip;
         // A clicked button whose Showing the hub waits on, with SuiteModel.StepLayout's frame count and sighting.
@@ -48,6 +46,13 @@ namespace PrismLib.UI.Toolkit
 
         public void Show()
         {
+            bool was = Visible;
+            Raise();
+            if (Visible && !was) SuiteMotion.Open(_surface);
+        }
+
+        private void Raise()
+        {
             if (_disposed) return;
             if (_surface == null) Build();
             if (_window == null) return;
@@ -56,25 +61,26 @@ namespace PrismLib.UI.Toolkit
                 bool on = b.Value == null || Facet.Safe.Get(Host, "SuiteHubButton.Visible", b.Value, true);
                 b.Key.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            Fit();
+            float scale = Adapter.Scale;
+            if (!Mathf.Approximately(_window.Scale, scale)) _window.Scale = scale;   // each set is a store write
+            _window.Root.style.opacity = Adapter.Opacity;
             SetHint();
+            Fit();
             _surface.Visible = true;
-            HubLook.FadeIn(_surface);
         }
 
-        // The window's size from its button column: one button wide, as tall as the visible buttons (a label wrapped onto
-        // more lines, here or after a relabel, makes it taller).
+        // One width, and as tall as the visible buttons (a label wrapped onto more lines, here or after a relabel, makes it
+        // taller).
         private void Fit()
         {
             if (_window == null) return;   // a layout event after Dispose
             var sz = Facet.Theme.For(_window.Root).Sizes;
-            float row = _rowElement.layout.height;
-            float body = row > ButtonHeight ? row : ButtonHeight;   // NaN before the first layout
-            if (_logo != null) body += _logo.style.height.value.value + _logo.style.marginBottom.value.value;
+            float row = _rowElement.layout.height, foot = _window.Footer.layout.height, scale = _window.Scale;
+            if (!(row >= ButtonHeight)) row = ButtonHeight;   // NaN before the first layout
+            if (!(foot > 0f)) foot = 1.6f * sz.Small + 14f;
             Rect r = _window.Rect;
-            // The body pads and the window's card border lines the column.
-            float width = Mathf.Max(MinWidth, ButtonWidth + 2f * (sz.Pad + sz.Line));
-            float height = sz.TitleBarHeight + body + 2f * (sz.Pad + sz.Line) + 12f + 1.6f * sz.Small;   // title bar, body, footer
+            float width = Width * scale;
+            float height = (sz.TitleBarHeight + _window.Body.style.paddingTop.value.value + row + foot + 2f * sz.Line) * scale;
             // As the window will clamp them, so a Fit that changes nothing sets no rect (each set is a store write).
             width = Mathf.Max(width, Facet.Window.MinWidth);
             height = Mathf.Max(height, Facet.Window.MinHeight);
@@ -135,47 +141,46 @@ namespace PrismLib.UI.Toolkit
             }
             surface.Visible = false;   // shown by Show, once sized
             FocusRing.PointerBlurs(surface.Root);
-            var w = new Facet.Window(surface.Root, id, a.Logo.HasValue ? "" : a.Title, new Rect(0f, 0f, MinWidth, 160f));
+            var w = new Facet.Window(surface.Root, id, a.Title, new Rect(0f, 0f, Width, 160f));
             _window = w;
             w.Raised += () => surface.BringToFront();
-            // Nothing here to undo, size or close a second way: Close, Escape and the hotkey all close it.
-            w.TitleBarRight.style.display = DisplayStyle.None;
-            w.Root[w.Root.childCount - 1].style.display = DisplayStyle.None;   // the resize grip, which Window adds last
-            if (a.Logo.HasValue)
+            // The menu's own header, part for part: the window that grows into the menu keeps it in place.
+            SuiteChrome.Dress(w);
+            SuiteShell.AddLogo(w, a.HeaderLogo);
+            SuiteShell.AddVersion(w, a.Version);
+            w.TitleBarRight.parent.style.paddingLeft = 18f;
+            // Nothing here to undo or size.
+            foreach (var arrow in new[] { "undo", "redo" })
             {
-                // The hub leads with the mod's logo at the shared size, its name under it, as the old hotkey hub did.
-                _logo = new VisualElement { name = "hub-logo", pickingMode = PickingMode.Ignore };
-                _logo.style.backgroundImage = new StyleBackground(a.Logo.Value);
-                w.Body.Add(_logo);
-                HubLook.Logo(_logo, a.Title == null ? null : a.Title.ToUpperInvariant());
+                var b = w.TitleBarRight.Q<Button>(arrow);
+                if (b != null) b.style.display = DisplayStyle.None;
             }
-            // A column, as the old hub stood its buttons: the window stays one button wide however many a mod adds.
+            var close = w.TitleBarRight.Q<Button>("close");
+            if (close != null) close.name = "hub-close";
+            w.Root[w.Root.childCount - 1].style.display = DisplayStyle.None;   // the resize grip, which Window adds last
+            w.Body.style.paddingRight = 10f;
+            w.Body.style.paddingBottom = 0f;
             var row = Facet.Ui.Box(w.Body);
-            row.style.flexDirection = FlexDirection.Column;
-            row.style.alignItems = Align.Center;
             row.style.flexShrink = 0f;
             _rowElement = row;
             Facet.Events.On(row, (GeometryChangedEvent _) => Fit());
+            Facet.Events.On(w.Footer, (GeometryChangedEvent _) => Fit());
             IList<SuiteHubButton> buttons = Facet.Safe.Get(Host, "SuiteAdapter.HubButtons", a.HubButtons, null);
             if (buttons != null)
                 foreach (var b in buttons)
                 {
                     if (b == null) continue;
                     var hb = b;
-                    Add(row, "hub-" + b.Id, b.Label, b.Icon, () => Run(hb), b.Visible);
+                    Add(row, "hub-" + b.Id, b.Label, Picture(b.Icon), () => Run(hb), b.Visible);
                 }
-            Add(row, "hub-settings", a.Key("suite.hub.settings", "Settings"), null, OpenSettings, null);
-            Add(row, "hub-close", a.Key("suite.hub.close", "Close"), null, () => Hide(), null);
-            HubLook.Buttons(row);
+            Add(row, "hub-settings", a.Key("suite.hub.settings", "Settings"), Sliders(), OpenSettings, null);
             Facet.Words.OnRelabel(w.Footer, SetHint);
-            // Every mod's hotkey window wears the same look: the wash behind it, no chrome, centred labels.
-            HubLook.Wear(surface, w.Root);
-            HubLook.Bare(w.TitleBarRight.parent);
-            HubLook.Bare(w.Footer);
-            // The hint is all the footer holds: centred under the buttons.
+            // The hint is all the footer holds: under the buttons' icons.
             w.Footer[0].style.display = DisplayStyle.None;
-            w.Footer[1].style.marginRight = 0f;
-            w.Footer.style.justifyContent = Justify.Center;
+            w.Footer.style.paddingLeft = 22f;
+            w.Footer.style.paddingTop = 6f;
+            w.Footer.style.paddingBottom = 10f;
+            SuiteMotion.Attach(surface, w.Root);
             if (!w.HasStoredGeometry)
             {
                 // Centred on the first layout that knows the panel's size.
@@ -192,35 +197,73 @@ namespace PrismLib.UI.Toolkit
             }
         }
 
-        // An empty-text button holding an icon and a label: a Button that gains a child loses its own text's measure.
-        private void Add(VisualElement row, string name, string label, Background icon, Action click, Func<bool> visible)
+        // A sidebar entry's shape: its icon, its name, and an arrow for the window it leads to.
+        private void Add(VisualElement column, string name, string label, VisualElement icon, Action click, Func<bool> visible)
         {
-            var b = Facet.Ui.Btn(row, "", click);
+            var b = Facet.Ui.Btn(column, "", click);
             b.name = name;
-            b.style.width = ButtonWidth;
-            float gap = Facet.Theme.For(b).Sizes.Gap / 2f;   // even on both sides, so the centred row stays centred
-            b.style.marginLeft = gap;
-            b.style.marginRight = gap;
+            Facet.Paint.Look(b, new Facet.Look { Text = Facet.Role.Text, HoverBg = Facet.Role.RowHover, PressedBg = Facet.Role.Line, FocusBorder = Facet.Role.Focus });
+            b.style.flexDirection = FlexDirection.Row;
+            b.style.alignItems = Align.Center;
             b.style.minHeight = ButtonHeight;
-            b.style.flexDirection = FlexDirection.Column;
-            if (icon != null)
-            {
-                var image = new VisualElement { pickingMode = PickingMode.Ignore };
-                image.style.width = IconSize;
-                image.style.height = IconSize;
-                image.style.marginBottom = 4f;
-                image.style.backgroundImage = icon;
-                b.Add(image);
-            }
+            b.style.height = StyleKeyword.Auto;
+            b.style.marginLeft = 0f; b.style.marginRight = 0f; b.style.marginTop = 0f; b.style.marginBottom = 2f;
+            b.style.paddingLeft = 12f; b.style.paddingRight = 12f;
+            icon.pickingMode = PickingMode.Ignore;
+            icon.style.width = IconSize;
+            icon.style.height = IconSize;
+            icon.style.marginRight = 11f;
+            icon.style.flexShrink = 0f;
+            b.Add(icon);
             var text = Facet.Ui.Text(b, label);
             text.pickingMode = PickingMode.Ignore;
-            // A host's translation can be longer than the button is wide: it wraps, centred, instead of running out.
+            // A translation longer than the window is wide wraps instead of running out.
             text.style.whiteSpace = WhiteSpace.Normal;
             text.style.textOverflow = TextOverflow.Clip;
-            text.style.alignSelf = Align.Stretch;
-            text.style.flexShrink = 0f;
-            text.style.unityTextAlign = TextAnchor.MiddleCenter;
+            text.style.flexGrow = 1f;
+            text.style.flexShrink = 1f;
+            text.style.flexBasis = 0f;
+            var arrow = Facet.Ui.Text(b, "\u203A", Facet.Theme.For(b).Sizes.Body, Facet.Role.TextMuted, true);
+            arrow.pickingMode = PickingMode.Ignore;
+            arrow.style.marginLeft = 8f;
+            arrow.style.flexShrink = 0f;
             _row.Add(new KeyValuePair<VisualElement, Func<bool>>(b, visible));
+        }
+
+        // Without a picture its place stays empty, so the names still line up.
+        private static VisualElement Picture(Background icon)
+        {
+            var e = new VisualElement();
+            if (icon == default(Background)) return e;
+            e.style.backgroundImage = icon;
+            Facet.Paint.Tint(e, Facet.Role.TextMuted);
+            return e;
+        }
+
+        // Two sliders, on a 16-unit grid.
+        private static VisualElement Sliders()
+        {
+            var e = new VisualElement();
+            e.generateVisualContent += c =>
+            {
+                float u = e.contentRect.width / 16f;
+                var p = c.painter2D;
+                p.strokeColor = Facet.Theme.For(e)[Facet.Role.TextMuted];
+                p.lineWidth = 1.4f * u;
+                p.lineCap = LineCap.Round;
+                for (int i = 0; i < 2; i++)
+                {
+                    float y = (i == 0 ? 4.5f : 11.5f) * u, x = (i == 0 ? 10f : 6f) * u, r = 2f * u;
+                    p.BeginPath();
+                    p.MoveTo(new Vector2(1.5f * u, y)); p.LineTo(new Vector2(x - r, y));
+                    p.MoveTo(new Vector2(x + r, y)); p.LineTo(new Vector2(14.5f * u, y));
+                    p.Stroke();
+                    p.BeginPath();
+                    p.Arc(new Vector2(x, y), r, 0f, 360f);
+                    p.Stroke();
+                }
+            };
+            return e;
         }
 
         private void Run(SuiteHubButton b)
@@ -239,6 +282,7 @@ namespace PrismLib.UI.Toolkit
             _waiting = null;
             _shell.Open();
             _trip = _shell.Visible;   // armed after Open: a first build's own hide is no close
+            if (_trip) SuiteMotion.Morph(_surface, _window, _shell.Surface, _shell.Window);
         }
 
         // The footer hint, formatted in the host's language: Show and every relabel set it, since it is no label's key.
@@ -264,7 +308,8 @@ namespace PrismLib.UI.Toolkit
         {
             if (!_trip || _shell.WaitingForLayout) return;   // Edit layout stepping aside: the trip stays armed
             _trip = false;
-            Show();
+            Raise();
+            if (Visible) SuiteMotion.Morph(_shell.Surface, _shell.Window, _surface, _window);
         }
 
         /// Unhooks from the shell and drops the hub without bringing anything back.
@@ -278,7 +323,6 @@ namespace PrismLib.UI.Toolkit
             _surface = null;
             _window = null;
             _rowElement = null;
-            _logo = null;
             _row.Clear();
             if (s != null) s.Dispose();
         }

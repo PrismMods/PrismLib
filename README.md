@@ -223,11 +223,12 @@ A mod drives it through a `SuiteAdapter` subclass.
   the button that folds the rail, and the rail then always stays open.
 
 - **The hub** (`SuiteHub`, over a shell) is the small window a mod's hotkey opens: the adapter's
-  `HubButtons()` (`hub-<Id>`, each shown while its `Visible`), then `hub-settings` and `hub-close`,
-  with `HotkeyText` named in the footer (`suite.hub.hint`, formatted in the host's language and
+  `HubButtons()` (`hub-<Id>`, each shown while its `Visible`, with its `Icon` before the label), then
+  `hub-settings`, under the menu's own header (mark, title, `Version`, Close as `hub-close`) and at its
+  `Scale`, with `HotkeyText` named in the footer (`suite.hub.hint`, formatted in the host's language and
   again on every relabel). A button's click hides the hub and runs it; with `Showing`, the hub comes
-  back once what it opened closes (call `hub.Tick()` each frame). Settings opens the shell, and the
-  shell's next close shows the hub again, once; Edit layout stepping the menu aside is no close.
+  back once what it opened closes (call `hub.Tick()` each frame). Settings grows the window into
+  the shell's (`SuiteMotion.Morph`), and the shell's next close shrinks it back to the hub, once; Edit layout stepping the menu aside is no close.
   `Toggle()` is the hotkey: it closes the hub and the menu however the menu was opened, ending any
   trip, and shows the hub only when neither was showing. While an editor is up (a hub button's
   `Showing`, or Edit layout stepping the menu aside) it only ends the trip: nothing comes back when

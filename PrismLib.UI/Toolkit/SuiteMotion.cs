@@ -28,6 +28,15 @@ namespace PrismLib.UI.Toolkit
             if (m.Surface != null) m.Start(true);
         }
 
+        /// The window on `from`, just hidden, turns into the one on `to`, just shown: one frame that grows or shrinks from the
+        /// first one's place to the second's, its contents changing over on the way.
+        internal static void Morph(Facet.Surface from, Facet.Window a, Facet.Surface to, Facet.Window b)
+        {
+            if (from == null || to == null || a == null || b == null || from.Root == null || to.Root == null) return;
+            if (from.Root.panel == null || to.Root.panel == null || Facet.Anim.Speed <= 0f) return;
+            new Change(Facet.Data.Get<Mover>(from.Root), a, Facet.Data.Get<Mover>(to.Root), b);
+        }
+
         /// The page `p` was built into, from below (1) or above (-1). Its scroll view moves: the content's own translate
         /// is the scroll offset.
         internal static void Page(VisualElement p, float from)
@@ -52,16 +61,29 @@ namespace PrismLib.UI.Toolkit
             private IVisualElementScheduledItem _item;
             private float _t, _last;   // how far in it is, 0..1
             private bool _in;
+            internal Change Change;
 
             // A close caught halfway reopens from there, and the other way round.
             internal void Start(bool show)
             {
+                if (Change != null) Change.End();
                 _in = show;
                 if (Root.panel == null || Facet.Anim.Speed <= 0f) { _t = show ? 1f : 0f; Draw(); End(); return; }
                 Root.style.display = DisplayStyle.Flex;   // the surface hid it already
                 _last = Time.unscaledTime;
                 Draw();
                 if (_item == null) _item = Root.schedule.Execute(Step).Every(0); else _item.Resume();
+            }
+
+            // At rest, as drawn when its motion is over, but still on the panel.
+            internal void Halt()
+            {
+                if (Change != null) Change.End();
+                if (_item != null) _item.Pause();
+                _t = Surface.Visible ? 1f : 0f;
+                Root.style.opacity = 1f;
+                Root.style.display = DisplayStyle.Flex;
+                Window.style.translate = new Translate(0f, 0f, 0f);
             }
 
             private void Step(TimerState _)
@@ -89,6 +111,84 @@ namespace PrismLib.UI.Toolkit
                 _t = _in ? 1f : 0f;
                 Root.style.opacity = 1f;
                 Window.style.translate = new Translate(0f, 0f, 0f);
+            }
+        }
+
+        private sealed class Change
+        {
+            private const float Length = 0.26f;
+            private readonly Mover _a, _b;
+            private readonly Facet.Window _from, _to;
+            private readonly IVisualElementScheduledItem _item;
+            private int _frames;
+            private float _t, _last;
+            private bool _held;
+
+            internal Change(Mover a, Facet.Window from, Mover b, Facet.Window to)
+            {
+                a.Halt(); b.Halt();
+                _a = a; _b = b; _from = from; _to = to;
+                a.Change = b.Change = this;
+                b.Root.style.opacity = 0f;
+                _item = b.Root.schedule.Execute(Step).Every(0);
+            }
+
+            private void Step(TimerState _)
+            {
+                float now = Time.unscaledTime;
+                if (!_held)
+                {
+                    // The window to come is laid out at its full size first, unseen; a first show also places it then.
+                    if (++_frames < 3 || (!(_to.Body.layout.width > 0f) && _frames < 10)) return;
+                    Hold(_from.Body); Hold(_to.Body);
+                    _held = true;
+                    _last = now;
+                }
+                _t = Mathf.Min(1f, _t + Mathf.Min(now - _last, 0.05f) / (Length * Mathf.Max(0.01f, Facet.Anim.Speed)));
+                _last = now;
+                if (_t >= 1f) { End(); return; }
+                float k = Facet.Anim.Ease(_t);
+                Rect f = _from.Rect, g = _to.Rect;
+                var r = new Rect(Vector2.Lerp(f.position, g.position, k), Vector2.Lerp(f.size, g.size, k));
+                Put(_from, r); Put(_to, r);
+                // The headers are the same one, so they cross at once; one body goes before the other comes.
+                _b.Root.style.opacity = Mathf.Clamp01(_t * 4f);
+                _from.Body.style.opacity = _from.Footer.style.opacity = 1f - Mathf.Clamp01(_t * 4f);
+                _to.Body.style.opacity = _to.Footer.style.opacity = Mathf.Clamp01((_t - 0.2f) * 2.5f);
+            }
+
+            internal void End()
+            {
+                _item.Pause();
+                _a.Change = _b.Change = null;
+                Free(_from); Free(_to);
+                _b.Root.style.opacity = 1f;
+                foreach (var m in new[] { _a, _b }) if (!m.Surface.Visible) m.Root.style.display = DisplayStyle.None;
+            }
+
+            // Contents keep the size they have at rest, so the frame uncovers them and no page is laid out anew each step.
+            private static void Hold(VisualElement body)
+            {
+                var size = body.layout.size;
+                body.style.width = size.x; body.style.height = size.y;
+                body.style.flexGrow = 0f; body.style.flexShrink = 0f;
+            }
+
+            private static void Free(Facet.Window w)
+            {
+                var s = w.Body.style;
+                s.width = StyleKeyword.Null; s.height = StyleKeyword.Null;
+                s.flexGrow = 1f; s.flexShrink = 1f;
+                s.opacity = 1f; w.Footer.style.opacity = 1f;
+                Put(w, w.Rect);
+            }
+
+            // As Window.Apply places it, storing nothing.
+            private static void Put(Facet.Window w, Rect r)
+            {
+                var s = w.Root.style;
+                s.left = r.x; s.top = r.y;
+                s.width = r.width / w.Scale; s.height = r.height / w.Scale;
             }
         }
 

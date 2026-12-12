@@ -19,14 +19,14 @@ namespace PrismLib.UI.Toolkit
         public Action<Facet.SearchIndex.Hit> OnHit { get; set; }
     }
 
-    /// One button of the hub a mod's hotkey opens (SuiteHub), before its Settings and Close.
+    /// One button of the hub a mod's hotkey opens (SuiteHub), before its Settings.
     public sealed class SuiteHubButton
     {
         /// The element is named "hub-" + Id.
         public string Id { get; set; }
         /// What the adapter's host translates.
         public string Label { get; set; }
-        /// Default: none.
+        /// Drawn at 16 in the muted text colour. Default: none.
         public Background Icon { get; set; }
         /// Runs after the hub hides.
         public Action Click { get; set; }
@@ -68,9 +68,9 @@ namespace PrismLib.UI.Toolkit
         public abstract IList<SuiteCategory> Categories();
         /// Also called on a detached panel (panel.panel == null) when the search index reads the page.
         public abstract void BuildPage(VisualElement panel, SuitePage page);
-        /// The hub's logo, and the title bar's "menu-logo" when HeaderLogo gives none.
+        /// The title bars' "menu-logo" when HeaderLogo gives none.
         public virtual Background? Logo { get { return null; } }
-        /// The mark drawn small in the title bar, best without a background of its own.
+        /// The mark drawn small in the menu's and the hub's title bars, best without a background of its own.
         public virtual Background? HeaderLogo { get { return Logo; } }
         /// Shown small beside the title ("v1.2.3"), as returned; null shows none.
         public virtual string Version { get { return null; } }

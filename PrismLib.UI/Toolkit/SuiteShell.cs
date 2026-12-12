@@ -121,7 +121,7 @@ namespace PrismLib.UI.Toolkit
             w.TitleBarLeft.Insert(0, e);
         }
 
-        private static void AddVersion(Facet.Window w, string version)
+        internal static void AddVersion(Facet.Window w, string version)
         {
             if (string.IsNullOrEmpty(version)) return;
             var l = Facet.Ui.Text(w.TitleBarLeft, version, 11f, Facet.Role.TextMuted, true);
