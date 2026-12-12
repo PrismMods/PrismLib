@@ -76,6 +76,8 @@ namespace PrismLib.UI.Toolkit
         public virtual string Version { get { return null; } }
         /// The title bar's button that folds the sidebar to its icons. False: the sidebar always stays open.
         public virtual bool SidebarButton { get { return true; } }
+        /// The window's first size, before Suite.FullSize. Default: Celestine's.
+        public virtual UnityEngine.Vector2 Size { get { return new UnityEngine.Vector2(1000f, 660f); } }
         public virtual float RailWidth { get { return 190f; } }
         /// Grows when the mod's pages change; the shell adds its own Changed count.
         public virtual int Revision { get { return 0; } }

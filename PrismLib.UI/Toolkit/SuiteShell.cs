@@ -79,7 +79,7 @@ namespace PrismLib.UI.Toolkit
             try
             {
                 SuiteChrome.Dress(sw.Window);
-                SuiteChrome.Place(sw.Window);
+                SuiteChrome.Place(sw.Window, _adapter.Size);
                 SuiteMotion.Attach(sw.Surface, sw.Window.Root);
                 AddLogo(sw.Window, _adapter.HeaderLogo);
                 AddVersion(sw.Window, _adapter.Version);

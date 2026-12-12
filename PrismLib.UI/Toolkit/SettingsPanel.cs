@@ -191,6 +191,7 @@ namespace PrismLib.UI.Toolkit
             // pile up instead of scrolling.
             _body.contentContainer.style.flexShrink = 0f;
             Skin.When<ScrollView>(_body, Skin.Scroll);
+            SuiteChrome.Outset(_body);
             _window.Body.Add(_body);
 
             _status = Ui.Muted("", _window.Footer);

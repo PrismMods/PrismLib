@@ -219,7 +219,8 @@ A mod drives it through a `SuiteAdapter` subclass.
   blocking: call it when one of them changes.
 
 - **The title bar** shows `HeaderLogo` (the mod's mark without a background; `Logo` when not
-  overridden), the title and `Version` (as returned, none when null). `SidebarButton` false removes
+  overridden), the title and `Version` (as returned, none when null). `Size` is the window's first size,
+  before the suite's scale. `SidebarButton` false removes
   the button that folds the rail, and the rail then always stays open.
 
 - **The hub** (`SuiteHub`, over a shell) is the small window a mod's hotkey opens: the adapter's

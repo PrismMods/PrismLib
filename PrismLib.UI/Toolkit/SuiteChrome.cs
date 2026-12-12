@@ -10,7 +10,7 @@ namespace PrismLib.UI.Toolkit
        margins, sidebar divider, resize lines and section headings. Parts that are missing are left as they are. */
     internal static class SuiteChrome
     {
-        private const float ControlHeight = 31f, DividerInset = 14f, RailGap = 7f;
+        private const float ControlHeight = 31f, DividerInset = 14f, RailGap = 7f, PagePad = 8f;
 
         private static readonly Look Quiet = new Look { Text = Role.TextMuted, HoverText = Role.Text, HoverBg = Role.RowHover,
             PressedBg = Role.Line, FocusBorder = Role.Focus, DisabledOpacity = 0.3f };
@@ -53,8 +53,8 @@ namespace PrismLib.UI.Toolkit
             catch (Exception e) { Ui.Log("Suite: window look: " + e.Message); }
         }
 
-        /// A window opened for the first time takes Celestine's size, centred.
-        internal static void Place(Facet.Window w)
+        /// A window opened for the first time takes its mod's size at the suite's scale, centred.
+        internal static void Place(Facet.Window w, Vector2 size)
         {
             var screen = w.Root.parent;
             if (w.HasStoredGeometry || screen == null) return;
@@ -65,7 +65,7 @@ namespace PrismLib.UI.Toolkit
                 float pw = e.newRect.width, ph = e.newRect.height;
                 if (!(pw > 0f && ph > 0f)) return;
                 screen.UnregisterCallback(once);
-                float width = Mathf.Min(1000f * Suite.FullSize, pw * 0.92f), height = Mathf.Min(660f * Suite.FullSize, ph * 0.92f);
+                float width = Mathf.Min(size.x * Suite.FullSize, pw * 0.92f), height = Mathf.Min(size.y * Suite.FullSize, ph * 0.92f);
                 w.Rect = new Rect((pw - width) / 2f, (ph - height) / 2f, width, height);
             };
             screen.RegisterCallback(once);
@@ -149,12 +149,11 @@ namespace PrismLib.UI.Toolkit
         }
 
         /// A window with a sidebar: its line stops short of the window's edges, the page starts a little past it, and the
-        /// search box over the page starts where the page's text does.
+        /// search box over the page starts at the line.
         internal static void Railed(Facet.Window w)
         {
             w.TitleBarRight.parent.style.paddingLeft = 18f;
-            var sz = Facet.Theme.For(w.Root).Sizes;
-            w.Search.parent.style.marginLeft = sz.Line + sz.Pad + RailGap;
+            w.Search.parent.style.marginLeft = RailGap - PagePad - 4f;   // back over the page's padding and the handle's half
             var rail = w.Body.Q<ScrollView>();
             var split = rail == null ? null : rail.parent;
             if (split == null || split.childCount < 3) return;
@@ -170,11 +169,20 @@ namespace PrismLib.UI.Toolkit
                 handle.style.marginLeft = RailGap;
             }
             var pane = split[split.childCount - 1];
-            pane.style.paddingLeft = 8f;
+            pane.style.paddingLeft = PagePad;
             var page = pane.Q<ScrollView>();
             if (page == null) return;
+            Outset(page);
             // A page is laid out after it is built and before it is drawn: the headings change in between.
             Events.On<GeometryChangedEvent>(page.contentContainer, _ => Headings(page.contentContainer));
+        }
+
+        /// The scrollbar moves out to the window's edge while the page stays put: on its usual line it crowds the controls
+        /// beside it and leaves an empty strip outside.
+        internal static void Outset(ScrollView page)
+        {
+            page.style.marginRight = -10f;
+            page.contentContainer.style.paddingRight = 10f;
         }
 
         // A page opened from a row starts with a back link and its name: both line up with the rows under them.
@@ -198,6 +206,9 @@ namespace PrismLib.UI.Toolkit
         internal static void Headings(VisualElement page)
         {
             SubPage(page);
+            // Facet keeps room for a "›" beside every row of a card where one row has it. A suite row's switch stands before
+            // its label there, so every control ends on the page's one right edge instead.
+            page.Query<Label>("arrow").ForEach(l => { if (string.IsNullOrEmpty(l.text)) l.style.display = DisplayStyle.None; });
             if (Find == null || Upper == null || Text == null || Own == null) return;
             page.Query<Label>().ForEach(l =>
             {
