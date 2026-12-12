@@ -68,9 +68,15 @@ namespace PrismLib.UI.Toolkit
         public abstract IList<SuiteCategory> Categories();
         /// Also called on a detached panel (panel.panel == null) when the search index reads the page.
         public abstract void BuildPage(VisualElement panel, SuitePage page);
-        /// The 18x18 "menu-logo" leading the title bar.
+        /// The hub's logo, and the title bar's "menu-logo" when HeaderLogo gives none.
         public virtual Background? Logo { get { return null; } }
-        public virtual float RailWidth { get { return 160f; } }
+        /// The mark drawn small in the title bar, best without a background of its own.
+        public virtual Background? HeaderLogo { get { return Logo; } }
+        /// Shown small beside the title ("v1.2.3"), as returned; null shows none.
+        public virtual string Version { get { return null; } }
+        /// The title bar's button that folds the sidebar to its icons. False: the sidebar always stays open.
+        public virtual bool SidebarButton { get { return true; } }
+        public virtual float RailWidth { get { return 190f; } }
         /// Grows when the mod's pages change; the shell adds its own Changed count.
         public virtual int Revision { get { return 0; } }
         public virtual IEnumerable<Facet.SearchIndex.Entry> SearchRows() { yield break; }
@@ -81,7 +87,7 @@ namespace PrismLib.UI.Toolkit
         /// A key capture owns the keyboard: Escape keeps the window.
         public virtual bool KeepEscape { get { return false; } }
         public virtual bool CanEditLayout { get { return false; } }
-        /// A master switch pinned first in the title bar's right block ("menu-master"), or none. Not undoable.
+        /// A master switch pinned under the rail ("menu-master"), or none. Not undoable.
         public virtual Facet.Bind<bool> Master { get { return null; } }
         /// The master switch's word, which the host translates.
         public virtual string MasterLabel { get { return null; } }

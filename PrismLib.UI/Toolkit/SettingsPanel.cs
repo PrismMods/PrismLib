@@ -163,6 +163,7 @@ namespace PrismLib.UI.Toolkit
             if (_navPages != null)
             {
                 _nav = new Nav(_window.Body, _navPages());
+                SuiteChrome.Railed(_window.Inner);
                 _window.ShowSearch(Words.Own("Search settings…"), q => _nav.Filter(q));
                 _nav.OnInsetChanged = inset => _window.SetContentInset(inset);
                 _window.SetContentInset(_nav.LastInset); // Facet reported the first inset before the handler was set
@@ -175,6 +176,7 @@ namespace PrismLib.UI.Toolkit
             _window.ShowSearch(Words.Own("Search settings…"), q => { _query = q; Paint(); });
 
             _tabs = new Tabs(_window.Body, _ => Paint());
+            Suite.AlignHeader(_tabs.Element);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;
@@ -241,6 +243,7 @@ namespace PrismLib.UI.Toolkit
                 Words.As(owner, () => Facet.Form.Build(_body, run, o => o.Cards = true));
             }
 
+            SuiteChrome.Headings(_body.contentContainer);
             if (shown.Count == 0) Ui.Muted(q.Length > 0 ? Words.OwnF("No setting matches '{0}'", q) : Words.Own("Nothing here yet"), _body);
             if (_status != null)
                 _status.text = shown.Count + " of " + _rows.Count + " setting(s)"

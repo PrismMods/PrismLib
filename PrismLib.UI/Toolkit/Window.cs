@@ -52,6 +52,13 @@ namespace PrismLib.UI.Toolkit
         {
             Inner = new Facet.Window(parent, id, title, initial);
             Inner.Raised += () => { var r = OnRaise; if (r != null) r(); };
+            SuiteChrome.Dress(Inner);
+            if (!Inner.HasStoredGeometry)
+            {
+                // Celestine's size, with the same contents in view.
+                Inner.Scale = Suite.FullSize;
+                Inner.Rect = new Rect(initial.x, initial.y, initial.width * Suite.FullSize, initial.height * Suite.FullSize);
+            }
             if (onClose != null) Inner.CloseRequested += _ => onClose();
         }
 

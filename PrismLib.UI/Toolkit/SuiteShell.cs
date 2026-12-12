@@ -57,7 +57,7 @@ namespace PrismLib.UI.Toolkit
             var host = Host;
             // Read before the Nav opens its first page, which stores itself, and lays out the rail.
             string last = SuiteModel.LastPage(host.Read(PageStore), k => OnRail(k) != null, _adapter.HomePage);
-            bool compact = SuiteModel.Compact(SuiteModel.ParseSidebar(host.Read(SidebarStore)), host.Read(CompactStore));
+            bool compact = Folded();
             var groups = BuildGroups();
             float rail = _adapter.RailWidth;
             var sw = Facet.SettingsWindow.Open(host, _adapter.WindowId, _adapter.Title, groups, o =>
@@ -78,7 +78,10 @@ namespace PrismLib.UI.Toolkit
             _sw = sw;
             try
             {
-                AddLogo(sw.Window, _adapter.Logo);
+                SuiteChrome.Dress(sw.Window);
+                SuiteChrome.Place(sw.Window);
+                AddLogo(sw.Window, _adapter.HeaderLogo);
+                AddVersion(sw.Window, _adapter.Version);
                 var nav = sw.Nav;
                 sw.Window.ShowSearch(_adapter.Key("suite.search", "Search"), q => nav.Filter(q));
                 nav.AddSearchSource(_adapter.SearchRows);
@@ -103,18 +106,30 @@ namespace PrismLib.UI.Toolkit
             if (CurrentPage != last) Go(last);
         }
 
-        // The 18x18 "menu-logo" leading a title bar: the menu's and the hub's.
+        // The "menu-logo" leading a title bar: the menu's and the hub's.
         internal static void AddLogo(Facet.Window w, Background? logo)
         {
             if (!logo.HasValue) return;
             var e = new VisualElement { name = "menu-logo", pickingMode = PickingMode.Ignore };
-            e.style.width = 18f;
-            e.style.height = 18f;
-            e.style.marginRight = 6f;
+            e.style.width = 24f;
+            e.style.height = 24f;
+            e.style.marginRight = 8f;
             e.style.alignSelf = Align.Center;
             e.style.flexShrink = 0f;
             e.style.backgroundImage = new StyleBackground(logo.Value);
             w.TitleBarLeft.Insert(0, e);
+        }
+
+        private static void AddVersion(Facet.Window w, string version)
+        {
+            if (string.IsNullOrEmpty(version)) return;
+            var l = Facet.Ui.Text(w.TitleBarLeft, version, 11f, Facet.Role.TextMuted, true);
+            l.name = "menu-version";
+            l.pickingMode = PickingMode.Ignore;
+            l.style.marginLeft = -6f;   // the title keeps a Pad after it, meant for the search box
+            l.style.marginRight = 14f;
+            l.style.marginTop = 3f;     // on the title's baseline
+            l.style.flexShrink = 0f;
         }
 
         /// Shows the window, on pageKey when given. A category added or removed since the last open joins the rail first.

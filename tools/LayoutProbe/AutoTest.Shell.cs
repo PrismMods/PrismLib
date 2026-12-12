@@ -93,11 +93,12 @@ namespace LayoutProbe
             {
                 yield return null;
                 var panel = shell.Surface.Root.layout.size;
-                want = new Rect(panel.x * 0.1f, panel.y * 0.1f, panel.x * 0.8f, panel.y * 0.8f);
+                Vector2 size = new Vector2(Mathf.Min(1250f, panel.x * 0.92f), Mathf.Min(825f, panel.y * 0.92f));
+                want = new Rect((panel - size) / 2f, size);
                 got = shell.Window.Rect;
                 placed = panel.x > 0f && Near(got.x, want.x, 2f) && Near(got.y, want.y, 2f) && Near(got.width, want.width, 2f) && Near(got.height, want.height, 2f);
             }
-            Check(placed && shell.FreshGeometry, "shell: opens at 80% of the panel, centred", got + " want " + want + " fresh " + shell.FreshGeometry);
+            Check(placed && shell.FreshGeometry, "shell: opens at Celestine's size, centred", got + " want " + want + " fresh " + shell.FreshGeometry);
 
             var logo = shell.Window.TitleBarLeft.childCount > 0 ? shell.Window.TitleBarLeft[0] : null;
             Check(logo != null && logo.name == "menu-logo" && logo.style.backgroundImage.value.texture != null,
@@ -114,7 +115,7 @@ namespace LayoutProbe
             Check(sz.TabGap == sz.Gap + sz.Pad && sz.RowPadY == 6f, "shell: the window wears the suite look", sz.TabGap + " / " + sz.RowPadY);
 
             var bar = Texts(shell.Window.TitleBarRight);
-            Check(bar.Any(t => t.Contains("↶")) && bar.Any(t => t.Contains("↷")), "shell: the title bar keeps undo and redo", string.Join("|", bar.ToArray()));
+            Check(Glyph(shell, "undo") != null && Glyph(shell, "redo") != null, "shell: the title bar keeps undo and redo", string.Join("|", bar.ToArray()));
 
             var other = new Facet.Surface(demo.Host, "ProbeShellOther", Facet.Layer.Window);
             new Facet.Window(other.Root, "probeshellother", "Other", new Rect(100, 100, 300, 200));
@@ -429,7 +430,7 @@ namespace LayoutProbe
         static bool Shown(VisualElement e) => e != null && e.style.display.value != DisplayStyle.None;
 
         static Button Glyph(SuiteShell s, string glyph) =>
-            s.Window.TitleBarRight.Query<Button>().ToList().FirstOrDefault(b => b.text != null && b.text.Contains(glyph));
+            s.Window.TitleBarRight.Query<Button>().ToList().FirstOrDefault(b => b.name == glyph);
 
         IEnumerator Type(TextField f, string text)
         {
@@ -498,31 +499,28 @@ namespace LayoutProbe
             float before = demo.Speed, after = before == 200f ? 180f : 200f;
             demo.SpeedControl.Set(after);
             yield return null;
-            Submit(Glyph(shell, "↶"));
+            Submit(Glyph(shell, "undo"));
             yield return Until(() => number.value == before.ToString("0") + " px");
             bool undone = demo.Speed == before && number.value == before.ToString("0") + " px";
-            Submit(Glyph(shell, "↷"));
+            Submit(Glyph(shell, "redo"));
             yield return Until(() => number.value == after.ToString("0") + " px");
             Check(undone && demo.Speed == after && number.value == after.ToString("0") + " px", "pages: a scroll-speed change undoes from the title bar",
                   undone + " / " + demo.Speed + " / " + number.value);
 
-            var bar = shell.Window.TitleBarRight;
-            var master = bar.Q("menu-master");
-            int undoAt = bar.IndexOf(Glyph(shell, "↶"));
+            var master = shell.Window.Body.Q("menu-master-foot")?.Q("menu-master");
             Tap(master?.Q("menu-master-input"));
             bool flipped = demo.MasterOn;
-            Check(master != null && bar.IndexOf(master) == 0 && undoAt > 0 && flipped, "pages: the master switch is pinned in the title bar",
-                  (master == null ? "none" : bar.IndexOf(master) + " before ↶ at " + undoAt) + " / " + flipped);
+            Check(master != null && flipped, "pages: the master switch is pinned under the rail", (master != null) + " / " + flipped);
             Facet.History.Clear();
             Tap(master?.Q("menu-master-input"));
             bool off = !demo.MasterOn;
-            Submit(Glyph(shell, "↶"));
+            Submit(Glyph(shell, "undo"));
             yield return null;
             Check(off && !demo.MasterOn && !Facet.History.CanUndo, "pages: the master switch is no undo step", off + " / " + demo.MasterOn);
             var bare = new DemoSuite("LayoutProbeSuiteNoMaster") { Id = "probe.nomaster", HasMaster = false };
             var plain = new SuiteShell(bare);
             plain.Prebuild();
-            Check(plain.Window != null && plain.Window.TitleBarRight.Q("menu-master") == null, "pages: a shell without a master switch pins none");
+            Check(plain.Window != null && plain.Window.Root.Q("menu-master") == null, "pages: a shell without a master switch pins none");
             plain.Dispose();
 
             shell.Window.Rect = new Rect(10f, 10f, 1400f, 800f);

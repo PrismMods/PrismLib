@@ -89,6 +89,7 @@ namespace PrismLib.UI.Toolkit
             {
                 var card = Ui.Card(dim);
                 card.style.width = 360f;
+                card.style.scale = new Scale(new Vector2(Suite.FullSize, Suite.FullSize));
                 var sz = floating.Twin.Sizes;
                 Ui.SetPadding(card, sz.Pad);
                 var title = Ui.Text(Words.Own("Restart to finish updating"), card, 14f);

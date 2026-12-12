@@ -26,6 +26,7 @@ namespace PrismLib.UI.Toolkit
         {
             if (header == null) return null;
             int i = 0;
+            Suite.AlignHeader(header.Root);
             header.Root.Query<Label>().ForEach(l => { if (i++ > 0) l.style.whiteSpace = WhiteSpace.Normal; });   // the first is the title
             return header;
         }
@@ -152,8 +153,7 @@ namespace PrismLib.UI.Toolkit
             Facet.Controls.Action(card, id, _adapter.Key("suite.classic.open", "Open"), open, o => o.Id = id);
         }
 
-        // The adapter's master switch, first in the title bar's right block (the left one is 110 px with a folded
-        // rail), sized to its content. Not undoable: turning the mod on or off is no edit of the page.
+        // The adapter's master switch, pinned under the rail's list. Not undoable: turning the mod on or off is no edit of the page.
         private void PinMaster(Facet.Window window)
         {
             var master = _adapter.Master;
@@ -163,19 +163,30 @@ namespace PrismLib.UI.Toolkit
                 PinPower(window, master, _adapter.MasterIcon.Value);
                 return;
             }
-            var c = Facet.Controls.Toggle(window.TitleBarRight, _adapter.MasterLabel, master, o =>
+            var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
+            if (rail == null) return;
+            // In the rail's own hierarchy: a rail rebuild clears the list and leaves this.
+            var foot = new VisualElement { name = "menu-master-foot" };
+            foot.style.position = Position.Absolute;
+            foot.style.left = 0f;
+            foot.style.right = 0f;
+            foot.style.bottom = 0f;
+            foot.style.height = PowerHeight;
+            foot.style.justifyContent = Justify.Center;
+            foot.style.paddingLeft = 10f;   // where the rail's names start
+            foot.style.paddingRight = 12f;
+            rail.hierarchy.Add(foot);
+            rail.contentContainer.style.paddingBottom = PowerHeight;   // the list scrolls clear of the switch
+            var c = Facet.Controls.Toggle(foot, _adapter.MasterLabel, master, o =>
             {
                 o.Id = "menu-master";
                 o.Undoable = false;
             });
             var row = c.Root;
-            row.Q("control").style.marginLeft = 8f;   // sized to its content, the label would touch the switch
-            window.TitleBarRight.Insert(0, row);
-            row.style.flexGrow = 0f;
-            row.style.flexShrink = 0f;
+            row.style.paddingLeft = 0f;
+            row.style.paddingRight = 0f;
             row.style.minHeight = 0f;
             row.style.marginBottom = 0f;
-            row.style.alignSelf = Align.Center;
         }
 
         private const float PowerHeight = 48f;

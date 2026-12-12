@@ -15,6 +15,9 @@ namespace PrismLib.UI.Toolkit
         internal static readonly Color Window = Grey(0x1C), Inset = Grey(0x16), Group = Grey(0x23), Raised = Grey(0x2A), RaisedHover = Grey(0x32),
             Line = Grey(0x38), CardEdge = Grey(0x3A), Text = Grey(0xE6), Muted = Grey(0x9A), Danger = new Color32(0xEF, 0x6A, 0x50, 0xFF);
 
+        /// The window scale that draws text and controls at Celestine's own 100%. A mod's size setting multiplies it.
+        public static readonly float FullSize = 1.25f;
+
         private static Color Grey(byte v) => new Color32(v, v, v, 0xFF);
 
         /// Every neutral role, Sizes and Looks to the suite's, in place; Accent, Focus and AccentText
@@ -81,6 +84,22 @@ namespace PrismLib.UI.Toolkit
             return t;
         }
 
+        /// Lines a page header up with the text of the sections under it.
+        public static void AlignHeader(UnityEngine.UIElements.VisualElement header)
+        {
+            if (header == null) return;
+            var s = Facet.Theme.For(header).Sizes;
+            header.style.paddingLeft = s.Line + s.Pad;
+        }
+
+        /// Puts a mod's accent on its suite theme, with white text on it wherever white reads.
+        public static void SetAccent(Facet.Theme t, Color accent)
+        {
+            t.SetAccent(accent);
+            t[Role.AccentText] = InkOn(accent, t[Role.AccentText]);
+            t.Notify();
+        }
+
         /// White on an accent it reads on, as Celestine's primary button; `dark` (Facet's pick) on a light accent.
         internal static Color InkOn(Color accent, Color dark)
         {
@@ -97,9 +116,9 @@ namespace PrismLib.UI.Toolkit
             s.Radius = Tokens.Radius;
             s.Line = 1f;
             s.Pad = Tokens.Pad; s.Gap = Tokens.Gap;
-            s.ControlPad = 5f; s.FieldPad = 4f;
-            s.RowHeight = 38f; s.ListRowHeight = Tokens.RowHeight; s.NavRowHeight = 32f; s.TitleBarHeight = 42f; s.ItemHeight = 38f;
-            s.Title = Tokens.FontSizeTitle; s.Body = Tokens.FontSize; s.Small = Tokens.FontSizeSmall; s.Caps = 11f; s.CapsSpacing = 1f;
+            s.ControlPad = 7f; s.FieldPad = 4f;
+            s.RowHeight = 38f; s.ListRowHeight = Tokens.RowHeight; s.NavRowHeight = 34f; s.TitleBarHeight = 49f; s.ItemHeight = 38f;
+            s.Title = Tokens.FontSizeTitle; s.Body = Tokens.FontSize; s.Small = Tokens.FontSizeSmall; s.Caps = 12f; s.CapsSpacing = 0f;
             s.SwitchWidth = 24f; s.SwitchHeight = 14f;
             // Pill switches (the user's pick): a fully round track and knob. The knob is SwitchHeight - 4 across.
             s.SwitchRadius = s.SwitchHeight / 2f; s.KnobRadius = (s.SwitchHeight - 4f) / 2f;
@@ -119,19 +138,19 @@ namespace PrismLib.UI.Toolkit
             var k = t.Looks;
             // No outlines: a control is its fill. Only focus draws one.
             k.Button = new Look { Bg = Role.RowHover, Text = Role.Text, HoverBg = Role.RowAlt, PressedBg = Role.Line,
-                SelectedBg = Role.Accent, SelectedText = Role.AccentText, FocusBorder = Role.Focus };
+                SelectedBg = Role.Line, SelectedText = Role.Accent, FocusBorder = Role.Focus };
             k.DangerButton = new Look { Bg = Role.RowHover, Text = Role.Danger, HoverBg = Role.RowAlt, PressedBg = Role.Line,
                 SelectedBg = Role.Danger, SelectedText = Role.AccentText, FocusBorder = Role.Focus };
             k.FlatButton = new Look { Text = Role.Text, FocusBorder = Role.Focus };
             k.AccentButton = new Look { Bg = Role.Accent, Text = Role.AccentText, FocusBorder = Role.Focus };
-            // The card (Group) carries the row fill; a row adds only its hover.
-            k.Row = new Look { HoverBg = Role.RowHover };
+            // Rows lie flat on the window: no card behind them, no line between them, no hover.
+            k.Row = new Look();
             k.RailItem = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text };
             k.Field = new Look { Bg = Role.TitleBar, Text = Role.Text, Border = Role.TitleBar, FocusBorder = Role.Focus };
             k.Ring = new Look { FocusBorder = Role.Focus };
             k.Chrome = new Look { Bg = Role.Panel };
             k.Card = new Look { Bg = Role.Panel, Border = Role.PanelBorder };
-            k.Group = new Look { Bg = Role.Row };
+            k.Group = new Look();
             // The preview stage's look.
             k.Stage = new Look { Bg = Role.Row, Border = Role.Line };
             k.Switch = new Look { Bg = Role.Off, SelectedBg = Role.Accent, FocusBorder = Role.Focus };
@@ -139,12 +158,12 @@ namespace PrismLib.UI.Toolkit
             k.Track = new Look { Bg = Role.Off };
             k.Fill = new Look { Bg = Role.Accent };
             k.Thumb = new Look { Bg = Role.Accent };
-            k.Tab = new Look { Text = Role.TextMuted, HoverText = Role.Text, SelectedText = Role.Text, FocusBorder = Role.Focus };
-            k.Indicator = new Look { SelectedBg = Role.Accent };
-            k.Tile = new Look { Bg = Role.Row, Text = Role.TextMuted, HoverBg = Role.RowHover, SelectedText = Role.Text, FocusBorder = Role.Focus };
+            // A tab is the rail's pill; nothing underlines it, and the rail has no bar.
+            k.Tab = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text, FocusBorder = Role.Focus };
+            k.Indicator = new Look();
+            k.Tile = new Look { Bg = Role.RowHover, Text = Role.TextMuted, HoverBg = Role.RowAlt, SelectedText = Role.Text, FocusBorder = Role.Focus };
             k.Link = new Look { Text = Role.Accent, HoverText = Role.Text, FocusBorder = Role.Focus };
-            // A group's own fill, so its rows are parted by space alone; only a faint line on the window.
-            k.Rule = new Look { Bg = Role.Row };
+            k.Rule = new Look();
             k.Caps = new Look { Text = Role.TextMuted };
         }
     }

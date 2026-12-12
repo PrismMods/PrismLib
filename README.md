@@ -211,10 +211,14 @@ A mod drives it through a `SuiteAdapter` subclass.
   6. Maintenance;
   7. Experimental and the classic-menu link;
   8. Credits.
-- **`Master`** (with `MasterLabel`) pins the mod's on/off switch first in the title bar's right
-  block, `menu-master`; with a `MasterIcon` it is instead a power button pinned under the rail, red
+- **`Master`** (with `MasterLabel`) pins the mod's on/off switch under the rail,
+  `menu-master`; with a `MasterIcon` it is instead a power button pinned under the rail, red
   while off. It is no undo step. **`ApplyLook()`** re-reads scale, opacity and input
   blocking: call it when one of them changes.
+
+- **The title bar** shows `HeaderLogo` (the mod's mark without a background; `Logo` when not
+  overridden), the title and `Version` (as returned, none when null). `SidebarButton` false removes
+  the button that folds the rail, and the rail then always stays open.
 
 - **The hub** (`SuiteHub`, over a shell) is the small window a mod's hotkey opens: the adapter's
   `HubButtons()` (`hub-<Id>`, each shown while its `Visible`), then `hub-settings` and `hub-close`,

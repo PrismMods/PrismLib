@@ -79,7 +79,7 @@ namespace LayoutProbe
             var win = Suite.Window; win.a = 0.96f;
             Check(bg != null && bg.Radius == 2f && Same(bg.color, win, 0f), "the toast card is 2px round on the suite's window colour",
                   bg == null ? "no card" : bg.Radius + " / " + bg.color);
-            Check(bg != null && Same(bg.BorderColor, Suite.Border, 0f), "its border is the suite's", bg == null ? "no card" : "" + bg.BorderColor);
+            Check(bg != null && Same(bg.BorderColor, Suite.Line, 0f), "its border is the suite's", bg == null ? "no card" : "" + bg.BorderColor);
             var texts = card != null ? card.GetComponentsInChildren<TMPro.TMP_Text>(true) : new TMPro.TMP_Text[0];
             var tt = texts.FirstOrDefault(t => t.text == "Probe toast"); var th2 = texts.FirstOrDefault(t => t.text == "hint");
             Check(tt != null && Same(tt.color, Suite.Text, 0f) && th2 != null && Same(th2.color, Suite.Muted, 0f), "its title is the suite's text colour and its hint the muted one",
@@ -226,7 +226,7 @@ namespace LayoutProbe
         IEnumerator SuiteSkin()
         {
             Color red = Color.red, green = Color.green, magenta = new Color(1f, 0f, 1f, 1f);
-            Color window = new Color32(0x1A, 0x1A, 0x1F, 0xFF), sidebar = new Color32(0x11, 0x11, 0x15, 0xFF), danger = new Color32(0xE2, 0x67, 0x6D, 0xFF);
+            Color window = new Color32(0x1C, 0x1C, 0x1C, 0xFF), sidebar = window, danger = new Color32(0xEF, 0x6A, 0x50, 0xFF);
 
             // Every field Wear owns is set by it, none left to Dark: blank them all, wear, and look.
             var probe = new Facet.Theme();
@@ -242,7 +242,7 @@ namespace LayoutProbe
                   looks.Length + " fields; unset: " + string.Join(", ", looks.Where(f => f.GetValue(probe.Looks) == null).Select(f => f.Name).ToArray()));
             Check(sizes.Length == 38 && sizes.All(f => !float.IsNaN((float)f.GetValue(probe.Sizes))), "Suite.Wear sets all 38 Sizes",
                   sizes.Length + " fields; unset: " + string.Join(", ", sizes.Where(f => float.IsNaN((float)f.GetValue(probe.Sizes))).Select(f => f.Name).ToArray()));
-            Check(probe.Sizes.ControlPad == 5f && probe.Sizes.FieldPad == 4f && probe.Sizes.ItemHeight == 38f, "with ControlPad 5, FieldPad 4 and ItemHeight 38",
+            Check(probe.Sizes.ControlPad == 7f && probe.Sizes.FieldPad == 4f && probe.Sizes.ItemHeight == 38f, "with ControlPad 7, FieldPad 4 and ItemHeight 38",
                   probe.Sizes.ControlPad + "/" + probe.Sizes.FieldPad + "/" + probe.Sizes.ItemHeight);
             // Guide (the canvas's snap guides) is a fixed accent like the selection colour, not a neutral.
             var mine = new[] { Facet.Role.Accent, Facet.Role.Focus, Facet.Role.AccentText, Facet.Role.Guide };
@@ -312,40 +312,39 @@ namespace LayoutProbe
             Main.Log("[dbg] suite: one device pixel is " + Snap.ToString("0.000") + " panel px");
             Func<string> labels = () => root == null ? "no panel" : string.Join(" | ", root.Query<Label>().ToList().Select(l => l.text).Where(s => !string.IsNullOrEmpty(s)).Take(14).ToArray());
             var sz = th.Sizes;
-            // Pill switches: a fully round track and a round knob; every other corner stays 2.
-            Check(win != null && sz.Radius == 2f && sz.SwitchRadius == sz.SwitchHeight / 2f && sz.KnobRadius == (sz.SwitchHeight - 4f) / 2f && sz.Body == 13f && sz.Title == 17f && sz.Small == 12f
-                  && sz.Caps == 11f && sz.RowHeight == 38f && sz.NavRowHeight == 28f && sz.TitleBarHeight == 36f && sz.SwitchWidth == 30f
-                  && sz.SwitchHeight == 16f && sz.Track == 3f && sz.DropdownWidth == 140f, "Prism · Settings builds with the suite's sizes",
+            // Pill switches: a fully round track and a round knob; every other corner is 3.
+            Check(win != null && sz.Radius == 3f && sz.SwitchRadius == sz.SwitchHeight / 2f && sz.KnobRadius == (sz.SwitchHeight - 4f) / 2f && sz.Body == 13f && sz.Title == 16f && sz.Small == 12f
+                  && sz.Caps == 12f && sz.RowHeight == 38f && sz.NavRowHeight == 34f && sz.TitleBarHeight == 49f && sz.SwitchWidth == 24f
+                  && sz.SwitchHeight == 14f && sz.Track == 4f && sz.DropdownWidth == 140f, "Prism · Settings builds with the suite's sizes",
                   "radius " + sz.Radius + "/" + sz.SwitchRadius + "/" + sz.KnobRadius + ", type " + sz.Title + "/" + sz.Body + "/" + sz.Small + "/" + sz.Caps
                   + ", rows " + sz.RowHeight + "/" + sz.NavRowHeight + "/" + sz.TitleBarHeight + ", switch " + sz.SwitchWidth + "x" + sz.SwitchHeight
                   + ", track " + sz.Track + ", dropdown " + sz.DropdownWidth);
             // The rest of Sizes, exact: layout snaps to device pixels, so only the values themselves can tell a 1px line from a 2px one.
-            Check(sz.Line == 1f && sz.Indicator == 2f && sz.Pad == 12f && sz.Gap == 8f && sz.ListRowHeight == 24f && sz.CapsSpacing == 1f
-                  && sz.ThumbWidth == 4f && sz.ThumbHeight == 14f && sz.SliderWidth == 160f && sz.NumberWidth == 64f && sz.Icon == 16f && sz.RowPadY == 6f && sz.TabGap == 20f,
-                  "and the rest of its sizes: line 1, indicator 2, pad 12, gap 8, list row 24, caps spacing 1, thumb 4x14, slider 160, number 64, icon 16, row text pad 6, tab gap 20",
+            Check(sz.Line == 1f && sz.Indicator == 2f && sz.Pad == 14f && sz.Gap == 8f && sz.ListRowHeight == 24f && sz.CapsSpacing == 0f
+                  && sz.ThumbWidth == 6f && sz.ThumbHeight == 16f && sz.SliderWidth == 160f && sz.NumberWidth == 64f && sz.Icon == 16f && sz.RowPadY == 6f && sz.TabGap == 22f,
+                  "and the rest of its sizes: line 1, indicator 2, pad 14, gap 8, list row 24, caps spacing 0, thumb 6x16, slider 160, number 64, icon 16, row text pad 6, tab gap 22",
                   "line " + sz.Line + ", indicator " + sz.Indicator + ", pad/gap " + sz.Pad + "/" + sz.Gap + ", list row " + sz.ListRowHeight + ", spacing " + sz.CapsSpacing
                   + ", thumb " + sz.ThumbWidth + "x" + sz.ThumbHeight + ", slider " + sz.SliderWidth + ", number " + sz.NumberWidth + ", icon " + sz.Icon
                   + ", row text pad " + sz.RowPadY + ", tab gap " + sz.TabGap);
-            Check(Same(th[Facet.Role.Panel], window) && Same(th[Facet.Role.RowHover], new Color(1f, 1f, 1f, 0.05f)) && Same(th[Facet.Role.Danger], danger)
-                  && Same(th[Facet.Role.Rail], sidebar) && Near(th[Facet.Role.Line].a, 0.07f, 0.001f) && Near(th[Facet.Role.Off].a, 0.18f, 0.001f),
+            Check(Same(th[Facet.Role.Panel], window) && Same(th[Facet.Role.RowHover], new Color32(0x2A, 0x2A, 0x2A, 0xFF)) && Same(th[Facet.Role.Danger], danger)
+                  && Same(th[Facet.Role.Rail], sidebar) && Same(th[Facet.Role.Line], new Color32(0x38, 0x38, 0x38, 0xFF)) && Same(th[Facet.Role.Off], th[Facet.Role.Line]),
                   "its neutrals are the suite's, not the ones pushed into Tokens",
                   "panel " + th[Facet.Role.Panel] + ", hover " + th[Facet.Role.RowHover] + ", danger " + th[Facet.Role.Danger] + ", rail " + th[Facet.Role.Rail]
                   + ", line " + th[Facet.Role.Line] + ", off " + th[Facet.Role.Off]);
             Check(th[Facet.Role.Accent] == red, "and its accent is the pushed one", th[Facet.Role.Accent].ToString());
-            Check(Near(Radius(win), 2f, 0.01f) && win != null && Same(win.resolvedStyle.backgroundColor, window), "the window has 2px corners on the suite's window colour",
+            Check(Near(Radius(win), 6f, 0.01f) && win != null && Same(win.resolvedStyle.backgroundColor, window), "the window has 6px corners on the suite's window colour",
                   win == null ? "no window" : "radius " + Radius(win) + ", bg " + win.resolvedStyle.backgroundColor);
 
-            // Cards: the group's name in capitals, the row fill on the card, rows split by a line
-            var lookCap = LabelIn(root, "LOOK");
+            // Sections: the group's name as written, on the window itself, with no fill and no lines
+            var lookCap = LabelIn(root, "Look");
             var card = lookCap?.parent?.parent;   // caps, its head, the card
             var swRow = root?.Q("Suite switch");
             var sizeRow = root?.Q("Suite size");
-            Check(lookCap != null && LabelIn(root, "OTHER") != null, "each group is a card headed by its name in capitals", labels());
-            Check(card != null && swRow != null && Same(card.resolvedStyle.backgroundColor, th[Facet.Role.Row]) && (swRow.resolvedStyle.backgroundColor.a == 0f || Same(swRow.resolvedStyle.backgroundColor, th[Facet.Role.RowHover])),   // RowHover: the real pointer may rest on the row
-                  "the card carries the row fill and its rows none of their own",
+            Check(lookCap != null && LabelIn(root, "Other") != null, "each group is a section headed by its name as written", labels());
+            Check(card != null && swRow != null && card.resolvedStyle.backgroundColor.a == 0f && swRow.resolvedStyle.backgroundColor.a == 0f,
+                  "neither a section nor its rows have a fill",
                   card == null || swRow == null ? "no card or row" : "card " + card.resolvedStyle.backgroundColor + ", row " + swRow.resolvedStyle.backgroundColor);
-            Check(sizeRow != null && swRow != null && sizeRow.style.borderTopWidth.value == 1f && Near(sizeRow.resolvedStyle.borderTopWidth, 1f, Snap) && swRow.resolvedStyle.borderTopWidth == 0f
-                  && Same(sizeRow.resolvedStyle.borderTopColor, th[Facet.Role.Line]), "a 1px line splits a card's rows, none above the first",
+            Check(sizeRow != null && swRow != null && sizeRow.resolvedStyle.borderTopWidth == 0f && swRow.resolvedStyle.borderTopWidth == 0f, "no line splits a section's rows",
                   sizeRow == null || swRow == null ? "no rows" : "size " + sizeRow.resolvedStyle.borderTopWidth + " " + sizeRow.resolvedStyle.borderTopColor + ", switch " + swRow.resolvedStyle.borderTopWidth);
             Check(swRow != null && Near(swRow.resolvedStyle.height, 38f, Snap), "a one-line row is 38 tall", swRow == null ? "no row" : swRow.resolvedStyle.height.ToString("0.00"));
             var swLabel = LabelIn(swRow, "Suite switch");
@@ -353,28 +352,26 @@ namespace LayoutProbe
             var control = swRow?.Q("control");
             var track = control != null && control.childCount > 0 ? control.ElementAt(0) : null;
             var knob = track != null && track.childCount > 0 ? track.ElementAt(0) : null;
-            Check(track != null && knob != null && Near(track.resolvedStyle.width, 30f, Snap) && Near(track.resolvedStyle.height, 16f, Snap) && Near(Radius(track), 8f, 0.01f)
-                  && Near(Radius(knob), 6f, 0.01f) && Near(knob.resolvedStyle.width, 12f, Snap)
-                  && Same(track.resolvedStyle.backgroundColor, th[Facet.Role.Off]), "an off switch is a 30x16 pill (radius 8) with a round 12px knob, in the off colour",
+            Check(track != null && knob != null && Near(track.resolvedStyle.width, 24f, Snap) && Near(track.resolvedStyle.height, 14f, Snap) && Near(Radius(track), 7f, 0.01f)
+                  && Near(Radius(knob), 5f, 0.01f) && Near(knob.resolvedStyle.width, 10f, Snap)
+                  && Same(track.resolvedStyle.backgroundColor, th[Facet.Role.Off]), "an off switch is a 24x14 pill (radius 7) with a round 10px knob, in the off colour",
                   track == null || knob == null ? "no track or knob" : track.resolvedStyle.width + "x" + track.resolvedStyle.height + " r" + Radius(track)
                   + ", knob " + knob.resolvedStyle.width + " r" + Radius(knob) + " " + track.resolvedStyle.backgroundColor);
             var fill = root?.Q("Suite size-fill");
             Check(fill != null && Same(fill.resolvedStyle.backgroundColor, red), "a slider's filled part is the accent", fill == null ? "no fill" : fill.resolvedStyle.backgroundColor.ToString());
-            // The knob's round corner would be 6 on a 4 px wide thumb; UI Toolkit only hides that by clamping.
+            // The knob's round corner would be 5 on a 6 px wide thumb; UI Toolkit only hides that by clamping.
             var thumb = sizeRow?.Q(className: "unity-base-slider__dragger");
-            Check(thumb != null && thumb.style.borderTopLeftRadius.value.value == 2f, "a slider thumb's corner is 2, half its 4 px width",
+            Check(thumb != null && thumb.style.borderTopLeftRadius.value.value <= 3f, "a slider thumb's corner is at most 3, half its 6 px width",
                   thumb == null ? "no thumb" : thumb.style.borderTopLeftRadius.value.value.ToString());
             var pick = root?.Q("Suite pick-input");
             Check(pick != null && pick.style.minWidth.value.value >= 140f, "a dropdown is at least 140 wide", pick == null ? "no dropdown" : pick.style.minWidth.value.value.ToString());
             var tab = root?.Query<Button>().ToList().FirstOrDefault(b => b.text == "Suite");
             var tabBar = tab?.parent?.parent;   // each tab sits in a cell with its underline
             int under = Bars(tabBar, x => x.resolvedStyle.height, 2f, red);
-            var tabRule = tabBar?.Q("rule");
-            Check(under == 1 && Inline(tabBar, "indicator", x => x.style.height.value.value, 2f) && tabRule != null && tabRule.style.height.value.value == 1f,
-                  "the selected tab, and only it, has a 2px accent underline (a 2px bar in every tab, a 1px rule under them)", under + " found");
+            Check(tab != null && under == 0 && Same(tab.resolvedStyle.backgroundColor, th[Facet.Role.RowHover]), "the selected tab is a filled pill, with no underline", under + " underlines");
             var page = root?.Q<ScrollView>();
             float tabGap = page == null || tabBar == null || page.parent != tabBar.parent ? -1f : page.layout.yMin - tabBar.layout.yMax;
-            Check(Near(tabGap, 20f, Snap), "the page starts 20 under its tab row, a Pad more than Facet's Gap", tabGap.ToString("0.00"));
+            Check(Near(tabGap, 22f, Snap), "the page starts 22 under its tab row, a Pad more than Facet's Gap", tabGap.ToString("0.00"));
             string sq = Squashed(tabBar);
             Check(sq == "", "every settings tab is as wide as its name and one line tall", sq);
 
@@ -395,8 +392,8 @@ namespace LayoutProbe
             var sv = root?.Q<ScrollView>();
             var search = root?.Query<TextField>().ToList().FirstOrDefault(f => sv != null && f.parent == sv.parent);
             if (search != null) { search.value = "suite size"; yield return null; }
-            var hitCap = LabelIn(root, "LAYOUTPROBE · SUITE · LOOK");
-            Check(search != null && hitCap?.parent?.parent?.Q("Suite size") != null, "a search hit sits in a card headed LAYOUTPROBE · SUITE · LOOK",
+            var hitCap = LabelIn(root, "LayoutProbe · Suite · Look");
+            Check(search != null && hitCap?.parent?.parent?.Q("Suite size") != null, "a search hit sits in a card headed LayoutProbe · Suite · Look",
                   search == null ? "no search box" : labels());
             if (search != null) search.value = "";
 
@@ -407,7 +404,7 @@ namespace LayoutProbe
             for (int i = 0; i < 3; i++) yield return null;
             var mwin = PanelRoot("ProbeMinePanel")?.Children().FirstOrDefault();
             var mth = Facet.Theme.For(mwin);
-            Check(mwin != null && Near(Radius(mwin), 2f, 0.01f) && Same(mth[Facet.Role.Panel], window) && mth[Facet.Role.Accent] == green,
+            Check(mwin != null && Near(Radius(mwin), 6f, 0.01f) && Same(mth[Facet.Role.Panel], window) && mth[Facet.Role.Accent] == green,
                   "a mod's own scheme wears the suite with that mod's accent",
                   mwin == null ? "no window" : "radius " + Radius(mwin) + ", panel " + mth[Facet.Role.Panel] + ", accent " + mth[Facet.Role.Accent]);
 

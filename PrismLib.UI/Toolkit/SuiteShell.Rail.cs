@@ -71,10 +71,11 @@ namespace PrismLib.UI.Toolkit
         public void ApplySidebar()
         {
             if (Nav == null) return;
-            int mode = SidebarMode;
-            Nav.CompactButton = mode == 0;
-            Nav.Compact = SuiteModel.Compact(mode, Host.Read(CompactStore));
+            Nav.CompactButton = SidebarMode == 0 && _adapter.SidebarButton;
+            Nav.Compact = Folded();
         }
+
+        private bool Folded() { return _adapter.SidebarButton && SuiteModel.Compact(SidebarMode, Host.Read(CompactStore)); }
 
         private Facet.NavItem[] BuildGroups()
         {
@@ -209,6 +210,7 @@ namespace PrismLib.UI.Toolkit
                 ? SuiteModel.TabIndex(keyed, _going.Key, _going.Feature)
                 : SuiteModel.TabIndex(keyed, CurrentPage, _currentFeature);
             var row = Facet.Tabs.Pages(p, items, tab);
+            Suite.AlignHeader(row.Element);
             if (p.panel != null) TabRow = row;
         }
 
