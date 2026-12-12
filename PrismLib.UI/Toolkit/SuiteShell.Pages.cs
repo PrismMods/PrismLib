@@ -168,7 +168,7 @@ namespace PrismLib.UI.Toolkit
                 ApplyLook();
             });
             apply.name = "scale-apply";
-            apply.style.marginRight = 8f;
+            apply.style.marginRight = 0f;
             apply.style.flexShrink = 0f;
             // Before the slider, which is held to the row's end: the button comes and goes without moving it.
             var control = c.Root.Q("control");
