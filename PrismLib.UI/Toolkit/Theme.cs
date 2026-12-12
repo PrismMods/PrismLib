@@ -66,7 +66,7 @@ namespace PrismLib.UI.Toolkit
         {
             _scratch.SetAccent(accent);
             Twin[Facet.Role.Accent] = accent; Twin[Facet.Role.Focus] = accent;
-            Twin[Facet.Role.AccentText] = _scratch[Facet.Role.AccentText];
+            Twin[Facet.Role.AccentText] = _suite ? Suite.InkOn(accent, _scratch[Facet.Role.AccentText]) : _scratch[Facet.Role.AccentText];
         }
 
         /// Default's twin takes Tokens.Accent as it is now: the one colour a mod's push reaches.
@@ -93,7 +93,8 @@ namespace PrismLib.UI.Toolkit
             // Tokens first: a handler of the re-theme below may ask For(), which refreshes from it.
             if (_tokens) Tokens.Accent = accent;
             Suite.Wear(Twin);
-            Twin.SetAccent(accent);   // Accent, Focus and the AccentText that reads on it; notifies once
+            Paint(accent);
+            Twin.Notify();
         }
 
         /// Give `e` and everything under it this scheme. Null clears it.

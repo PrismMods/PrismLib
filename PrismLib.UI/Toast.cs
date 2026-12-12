@@ -9,10 +9,10 @@ namespace PrismLib.UI
     /// Colours and font for a toast. Mutable: change Accent at runtime and the card follows.
     public sealed class ToastTheme
     {
-        // The suite's window, lines and text (Suite); a mod that sets its own colours keeps them.
-        public Color Background     = Alpha(Toolkit.Suite.Window, 0.96f);
-        public Color BackgroundHover = Alpha(Toolkit.Ui.Lighten(Toolkit.Suite.Window, 0.045f), 0.98f);
-        public Color Border         = Toolkit.Suite.Border;
+        // The suite's card over the game, lines and text (Suite); a mod that sets its own colours keeps them.
+        public Color Background     = Toolkit.Suite.RaisedHover;
+        public Color BackgroundHover = Toolkit.Ui.Lighten(Toolkit.Suite.RaisedHover, 0.03f);
+        public Color Border         = Toolkit.Suite.CardEdge;
         public Color Text           = Toolkit.Suite.Text;
         public Color TextMuted      = Toolkit.Suite.Muted;
         public Color Accent         = new Color(0.604f, 0.706f, 1f, 1f);
@@ -233,7 +233,7 @@ namespace PrismLib.UI
             _group = _cardGo.AddComponent<CanvasGroup>();
             _group.alpha = 0f;
             _bg = _cardGo.AddComponent<RoundedRectGraphic>();
-            _bg.Radius = 2f;
+            _bg.Radius = Toolkit.Tokens.Radius;
             _bg.color = _theme.Background;
             _bg.BorderWidth = 1f;
             _bg.BorderColor = _theme.Border;
@@ -321,7 +321,7 @@ namespace PrismLib.UI
             _closeGroup.alpha = 0f;
             _closeGroup.blocksRaycasts = false;
             var bg = go.AddComponent<RoundedRectGraphic>();
-            bg.Radius = 2f;
+            bg.Radius = Toolkit.Tokens.Radius;
             bg.color = new Color(1f, 1f, 1f, 0f);
             bg.raycastTarget = true;
 

@@ -12,7 +12,7 @@ namespace PrismLib.UI.Toolkit
     public static class Tokens
     {
         /// Page and section titles. Bigger than body text, and the one place weight is used.
-        public static float FontSizeTitle = 17f;
+        public static float FontSizeTitle = 16f;
 
         public static Color Panel       = new Color(0.102f, 0.102f, 0.122f, 0.98f);
         public static Color PanelBorder = new Color(1f, 1f, 1f, 0.10f);
@@ -27,10 +27,9 @@ namespace PrismLib.UI.Toolkit
         /// The translucent wash a hotkey window draws over the whole screen behind it (HubLook).
         public static Color Wash        = new Color(0f, 0f, 0f, 0.45f);
 
-        /* Sharp, not rounded: the suite's corners are 2px everywhere, switch knobs included, so the
-           framework looks like the mods' square-edged panels rather than like a third product. */
-        public static float Radius      = 2f;
-        public static float Pad         = 12f;
+        /// Celestine's corner, on every control; switches are pills.
+        public static float Radius      = 3f;
+        public static float Pad         = 14f;
         public static float Gap         = 8f;
         public static float FontSize    = 13f;
         public static float FontSizeSmall = 12f;
