@@ -78,7 +78,9 @@ namespace PrismLib.UI.Toolkit
             // As the window will clamp them, so a Fit that changes nothing sets no rect (each set is a store write).
             width = Mathf.Max(width, Facet.Window.MinWidth);
             height = Mathf.Max(height, Facet.Window.MinHeight);
-            if (r.width == width && r.height == height) return;
+            // Nor does a part of a pixel: centring moves the column, its rounded height changes with its place, and the
+            // two chased each other for as long as the hub was open.
+            if (Mathf.Abs(r.width - width) < 1f && Mathf.Abs(r.height - height) < 1f) return;
             // A hub left centred stays centred as it grows or shrinks; one the player moved keeps its place.
             Vector2 panel = _surface.Root.layout.size;   // NaN before the first layout: nothing is centred yet
             bool cx = Mathf.Abs(r.center.x - panel.x / 2f) <= 1f, cy = Mathf.Abs(r.center.y - panel.y / 2f) <= 1f;
