@@ -56,7 +56,7 @@ namespace PrismLib.UI.Toolkit
         private Window _window;
         private Tabs _tabs;
         private ScrollView _body;
-        private TextField _search;
+        private string _query;
         private Label _status;
         private readonly List<Entry> _rows = new List<Entry>();
         private readonly List<string> _pages = new List<string>();
@@ -172,16 +172,7 @@ namespace PrismLib.UI.Toolkit
                 return;
             }
 
-            // Schema mode keeps its own search box: it has tabs rather than a rail, so the header
-            // toggle and its alignment do not apply.
-            var sz = Facet.Theme.For(_window.Body).Sizes;
-            _search = new TextField { value = "" };
-            _search.style.marginBottom = sz.Gap;
-            _search.style.fontSize = sz.Small;
-            _search.style.flexShrink = 0f;
-            Skin.When<TextField>(_search, Skin.Field);
-            _search.RegisterValueChangedCallback(_ => Paint());
-            _window.Body.Add(_search);
+            _window.ShowSearch(Words.Own("Search settings…"), q => { _query = q; Paint(); });
 
             _tabs = new Tabs(_window.Body, _ => Paint());
 
@@ -232,7 +223,7 @@ namespace PrismLib.UI.Toolkit
             if (_body == null) return;
             _body.Clear();
 
-            string q = (_search.value ?? "").Trim();
+            string q = (_query ?? "").Trim();
             string page = _tabs.SelectedName;
             // A search looks everywhere: filtering by the open tab as well would hide the hit the
             // user is looking for and leave them thinking the setting does not exist.
@@ -350,7 +341,7 @@ namespace PrismLib.UI.Toolkit
             if (_surface != null) _surface.Dispose();
             if (_nav != null && Nav.Last == _nav) Nav.Last = null;
             _nav = null;
-            _surface = null; _window = null; _tabs = null; _body = null; _search = null; _status = null;
+            _surface = null; _window = null; _tabs = null; _body = null; _status = null;
         }
     }
 }
