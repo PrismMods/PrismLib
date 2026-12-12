@@ -94,6 +94,7 @@
         <Compile Include="Toolkit\FocusRing.cs" />
         <Compile Include="Toolkit\RowToggle.cs" />
         <Compile Include="Toolkit\RestartPrompt.cs" />
+        <Compile Include="Toolkit\LoaderRestart.cs" />
         <Compile Include="Toolkit\MacKeys.cs" />
         <Compile Include="Toolkit\KeyLayoutText.cs" />
         <Compile Include="Toolkit\KeyLayoutMath.cs" />

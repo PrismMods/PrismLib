@@ -13,8 +13,10 @@ namespace PrismLib.UI.Toolkit
        and crosses as delegates, because this half cannot read PrismLib.dll. Without PrismLib there is
        nowhere to remember it, so the toggle is left out and the prompt always asks.
 
-       Restart goes back through Steam rather than re-running the binary: mod loaders hang off Steam's
-       launch options (MelonLoader's macOS wrapper), and a bare re-exec would come back without them.
+       Under Celestine the loader restarts the game, with or without Steam as this run started
+       (LoaderRestart). Elsewhere it goes back through Steam rather than re-running the binary: mod
+       loaders hang off Steam's launch options (MelonLoader's macOS wrapper), and a bare re-exec
+       would come back without them.
        Steam will not start a game it still sees running, so a helper waits for this process to exit
        first — and gives up after a minute, so a quit the game cancels (the editor's unsaved-changes
        prompt) can never turn into a surprise relaunch later. */
@@ -114,10 +116,17 @@ namespace PrismLib.UI.Toolkit
             if (choice == Restart) RestartNow();
         }
 
-        /// Quit and come back through Steam. Quits only once the helper is running, so a failure
-        /// leaves the game up rather than closing it for good.
+        /// Quit and come back: by Celestine when it is the loader, else through Steam. Quits only once
+        /// the helper is running, so a failure leaves the game up rather than closing it for good.
         public static void RestartNow()
         {
+            string error;
+            if (LoaderRestart.Try(AppDomain.CurrentDomain.GetAssemblies(), out error))
+            {
+                Ui.Log(error == null ? "RestartPrompt: Celestine is restarting the game" : "RestartPrompt: Celestine couldn't restart, not quitting: " + error);
+                return;
+            }
+
             int pid;
             try { pid = Process.GetCurrentProcess().Id; }
             catch (Exception e) { Ui.Log("RestartPrompt: no pid: " + e.Message); return; }

@@ -26,6 +26,16 @@ static class PrismLibTest
         var a = Prism.Register("Sapphire", new Version(1, 0, 0));
         var b = Prism.Register("Topaz", new Version(2, 3, 0));
 
+        Console.WriteLine("restart under Celestine");
+        string why;
+        Check(!LoaderRestart.Try(new[] { typeof(string).Assembly }, out why), "another loader, or a Celestine without the entry point: PrismLib restarts itself");
+        var celestine = new[] { typeof(string).Assembly, typeof(PrismLibTest).Assembly };
+        Check(LoaderRestart.Try(celestine, out why) && why == null && Celestine.GameRestart.Calls == 1, "Celestine restarts the game, called once");
+        Celestine.GameRestart.Error = "no launcher";
+        Check(LoaderRestart.Try(celestine, out why) && why == "no launcher", "its reason comes back, and Steam isn't tried instead");
+        Celestine.GameRestart.Throw = true;
+        Check(LoaderRestart.Try(celestine, out why) && why == "broken", "a throw is a reason too");
+
         Console.WriteLine("registry");
         Check(ReferenceEquals(a, Prism.Register("Sapphire", new Version(9, 9, 9))), "re-registering returns the same handle");
         Version v;
@@ -446,5 +456,17 @@ static class PrismLibTest
         var outp = new List<string>();
         foreach (var h in hits) outp.Add(Rows[h.Value][0]);
         return outp;
+    }
+}
+
+// Stands in for the loader's public entry point, under its real name.
+namespace Celestine
+{
+    public static class GameRestart
+    {
+        public static int Calls;
+        public static string Error;
+        public static bool Throw;
+        public static string Now() { Calls++; if (Throw) throw new Exception("broken"); return Error; }
     }
 }
