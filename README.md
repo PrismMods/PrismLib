@@ -211,6 +211,8 @@ A mod drives it through a `SuiteAdapter` subclass.
   6. Maintenance;
   7. Experimental and the classic-menu link;
   8. Credits.
+- **`ScaleRow`** is the menu's size slider: it only picks a size, and an "Apply" button beside it (`scale-apply`, the
+  adapter's key `suite.apply`) writes it and resizes the window.
 - **`Master`** (with `MasterLabel`) pins the mod's on/off switch under the rail,
   `menu-master`; with a `MasterIcon` it is instead a power button pinned under the rail, red
   while off. It is no undo step. **`ApplyLook()`** re-reads scale, opacity and input
