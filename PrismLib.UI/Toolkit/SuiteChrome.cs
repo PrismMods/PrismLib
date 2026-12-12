@@ -10,7 +10,7 @@ namespace PrismLib.UI.Toolkit
        margins, sidebar divider, resize lines and section headings. Parts that are missing are left as they are. */
     internal static class SuiteChrome
     {
-        private const float ControlHeight = 31f, DividerInset = 14f;
+        private const float ControlHeight = 31f, DividerInset = 14f, RailGap = 7f;
 
         private static readonly Look Quiet = new Look { Text = Role.TextMuted, HoverText = Role.Text, HoverBg = Role.RowHover,
             PressedBg = Role.Line, FocusBorder = Role.Focus, DisabledOpacity = 0.3f };
@@ -154,7 +154,7 @@ namespace PrismLib.UI.Toolkit
         {
             w.TitleBarRight.parent.style.paddingLeft = 18f;
             var sz = Facet.Theme.For(w.Root).Sizes;
-            w.Search.parent.style.marginLeft = sz.Line + sz.Pad;
+            w.Search.parent.style.marginLeft = sz.Line + sz.Pad + RailGap;
             var rail = w.Body.Q<ScrollView>();
             var split = rail == null ? null : rail.parent;
             if (split == null || split.childCount < 3) return;
@@ -165,6 +165,9 @@ namespace PrismLib.UI.Toolkit
                 line.style.top = DividerInset;
                 line.style.bottom = DividerInset;
                 line.style.opacity = 0.5f;
+                Paint.Look(line, new Look { Bg = Role.Line, HoverBg = Role.Accent });
+                // The sidebar stands as far from its line as from the window's edge.
+                handle.style.marginLeft = RailGap;
             }
             var pane = split[split.childCount - 1];
             pane.style.paddingLeft = 8f;
