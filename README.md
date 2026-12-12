@@ -267,7 +267,7 @@ _toast.Set(new ToastContent {                // null hides the card; call every 
     Key = "avail:" + tag,                    // dismissing one key does not suppress another
     Title = "Update available: " + tag,
     Hint = "Click to update",
-    AutoHide = true,
+    AutoHide = true,                         // closes after 5 seconds; leave off while work is in flight
     OnClick = () => UpdateService.Install(),
 });
 _toast.Tick();

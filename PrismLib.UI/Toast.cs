@@ -33,7 +33,7 @@ namespace PrismLib.UI
         public string Hint;
         /// 0..1 shows a progress bar; anything negative hides it.
         public float Progress = -1f;
-        /// Whether this one times out on its own. Off for anything in flight.
+        /// Whether this one closes on its own after 5 seconds (not while hovered). Off only for work in flight.
         public bool AutoHide;
         public float Width = 380f;
         public Action OnClick;
@@ -58,7 +58,7 @@ namespace PrismLib.UI
     {
         private const float H = 66f;
         private const float Inset = 24f;          // margin from the screen corner
-        private const float AutoHideSeconds = 12f;
+        private const float AutoHideSeconds = 5f;
         private const float SlideSpeed = 7f;      // exponential approach, per second
 
         private readonly string _canvasName;
