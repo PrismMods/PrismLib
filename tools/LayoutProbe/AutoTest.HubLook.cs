@@ -1,4 +1,4 @@
-// The hotkey window's shared look on SuiteHub: the wash under it, the bare window and the centred labels; a picture of it
+// The hotkey window's shared look (HubLook, worn by Quartz's) on a window of its own: the wash under it, the bare window and the centred labels; a picture of it
 // for a look by eye, fading out as it hides, and fading in and out again allocating nothing.
 using System;
 using System.Collections;
@@ -160,13 +160,29 @@ namespace LayoutProbe
         IEnumerator HubLookChecks()
         {
             var demo = new DemoSuite("LayoutProbeHubLook") { Id = "probe.hublook", HubIcon = true };
-            var shell = new SuiteShell(demo);
-            var hub = new SuiteHub(shell);
-            hub.Show();
+            var surface = new Facet.Surface(demo.Host, "probe.hublook", Facet.Layer.Window);
+            FocusRing.PointerBlurs(surface.Root);
+            var win = Facet.Ui.Box(surface.Root);
+            win.style.alignSelf = Align.Center;
+            var logoMark = new VisualElement { name = "hub-logo" };
+            win.Add(logoMark);
+            HubLook.Logo(logoMark, demo.Title.ToUpperInvariant());
+            var column = Facet.Ui.Box(win);
+            column.style.alignItems = Align.Center;
+            foreach (var n in new[] { "ping", "settings", "close" })
+            {
+                var b = Facet.Ui.Btn(column, n, () => { });
+                b.name = "hub-" + n;
+                b.style.width = HubLook.ButtonWidth;
+                b.style.minHeight = HubLook.ButtonHeight;
+            }
+            HubLook.Buttons(column);
+            HubLook.Wear(surface, win);
+            surface.Visible = true;
+            HubLook.FadeIn(surface);
             float t0 = Time.realtimeSinceStartup;   // past the fade-in, however fast the frames come
             while (Time.realtimeSinceStartup - t0 < HubLook.FadeMs / 1000f * Facet.Anim.Speed + 0.1f) yield return null;
-            var win = HubWindow(hub);
-            string why = WashWrong(hub.Surface, win);
+            string why = WashWrong(surface, win);
             Check(why == null, "hub look: a wash under the hub covers the whole screen in the shared wash colour", why ?? "");
             why = BareWrong(win);
             Check(why == null, "hub look: the hub's window has no fill and no border", why ?? "");
@@ -176,13 +192,13 @@ namespace LayoutProbe
             Check(why == null, "hub look: every hub button has the old hub's size, corners and text on a solid fill, the last one neutral", why ?? "");
             why = LogoWrong(win, demo.Title.ToUpperInvariant());
             Check(why == null, "hub look: the hub leads with the logo at the shared size and the mod's wordmark under it", why ?? "");
-            why = BoldWrong(win, hub.Surface == null ? null : hub.Surface.Root);
+            why = BoldWrong(win, surface.Root);
             Check(why == null, "hub look: the wordmark and every button label are bold, in a real bold face", why ?? "");
-            Check(hub.Surface != null && Near(hub.Surface.Root.resolvedStyle.opacity, 1f, 0.01f), "hub look: the hub has faded in",
-                  hub.Surface == null ? "no surface" : hub.Surface.Root.resolvedStyle.opacity.ToString());
+            Check(Near(surface.Root.resolvedStyle.opacity, 1f, 0.01f), "hub look: the hub has faded in",
+                  surface.Root.resolvedStyle.opacity.ToString());
             yield return Shot("prism-suitehub-demo");
             // After the shot, so the picture shows each button at rest.
-            var probed = HubButton(hub, "hub-settings");
+            var probed = win.Q<Button>("hub-settings");
             why = StatesWrong(probed);
             if (probed != null) probed.Focus();
             yield return null;
@@ -193,51 +209,50 @@ namespace LayoutProbe
             if (why == null && probed != null)
             {
                 Vector2 at = probed.worldBound.center, off = new Vector2(-1000f, -1000f);
-                PointerAt(hub.Surface.Root, EventType.MouseMove, at);
+                PointerAt(surface.Root, EventType.MouseMove, at);
                 float hover = probed.style.unityBackgroundImageTintColor.value.a;
-                PointerAt(hub.Surface.Root, EventType.MouseDown, at);
+                PointerAt(surface.Root, EventType.MouseDown, at);
                 float press = probed.style.unityBackgroundImageTintColor.value.a;
-                PointerAt(hub.Surface.Root, EventType.MouseUp, off);
-                PointerAt(hub.Surface.Root, EventType.MouseMove, off);
+                PointerAt(surface.Root, EventType.MouseUp, off);
+                PointerAt(surface.Root, EventType.MouseMove, off);
                 float back = probed.style.unityBackgroundImageTintColor.value.a;
-                if (!(hover > 0.03f) || !(press > hover + 0.03f) || back > 0.001f || !hub.Visible) why = "tint hover " + hover + " press " + press + " back " + back + " hub shown " + hub.Visible;
+                if (!(hover > 0.03f) || !(press > hover + 0.03f) || back > 0.001f || !surface.Visible) why = "tint hover " + hover + " press " + press + " back " + back + " hub shown " + surface.Visible;
             }
             Check(why == null, "hub look: hover lightens a hub button, a press lightens it more and focus rings it", why ?? "");
 
             // Fading in again, after the first, allocates nothing; a collection inside the loop would hide growth.
-            for (int i = 0; i < 100; i++) HubLook.FadeIn(hub.Surface);
+            for (int i = 0; i < 100; i++) HubLook.FadeIn(surface);
             int gcs = GC.CollectionCount(0);
             long mem = GC.GetTotalMemory(false);
-            for (int i = 0; i < 10000; i++) HubLook.FadeIn(hub.Surface);
+            for (int i = 0; i < 10000; i++) HubLook.FadeIn(surface);
             long grew = GC.GetTotalMemory(false) - mem;
             int ran = GC.CollectionCount(0) - gcs;
             Check(grew < 4096 && ran == 0, "hub look: fading the hub in again allocates nothing", grew + " bytes, " + ran + " collections over 10000 fades");
 
             // Hiding fades it out: hidden at once for every check, still drawn and fading, then gone.
             yield return Frames(2);
-            VisualElement root = hub.Surface.Root;
+            VisualElement root = surface.Root;
             float half = HubLook.FadeMs / 2000f * Facet.Anim.Speed;
-            hub.Hide();
+            surface.Visible = false;
             t0 = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup - t0 < half) yield return null;
             float mid = root.resolvedStyle.opacity;
-            Check(Facet.Anim.Speed > 0f && !hub.Visible && root.resolvedStyle.display == DisplayStyle.Flex && mid < 0.99f && mid > 0f,
-                  "hub look: hiding the hub fades it out", "speed " + Facet.Anim.Speed + " visible " + hub.Visible + " display " + root.resolvedStyle.display
+            Check(Facet.Anim.Speed > 0f && !surface.Visible && root.resolvedStyle.display == DisplayStyle.Flex && mid < 0.99f && mid > 0f,
+                  "hub look: hiding the hub fades it out", "speed " + Facet.Anim.Speed + " visible " + surface.Visible + " display " + root.resolvedStyle.display
                   + " opacity " + mid);
             while (Time.realtimeSinceStartup - t0 < 2f * half + 0.1f) yield return null;
             yield return Frames(2);
             Check(root.resolvedStyle.display == DisplayStyle.None && Near(root.resolvedStyle.opacity, 1f, 0.01f),
                   "hub look: the faded-out hub is gone, ready to show again", "display " + root.resolvedStyle.display + " opacity " + root.resolvedStyle.opacity);
 
-            for (int i = 0; i < 100; i++) { HubLook.FadeIn(hub.Surface); HubLook.FadeOut(hub.Surface); }
+            for (int i = 0; i < 100; i++) { HubLook.FadeIn(surface); HubLook.FadeOut(surface); }
             gcs = GC.CollectionCount(0);
             mem = GC.GetTotalMemory(false);
-            for (int i = 0; i < 10000; i++) { HubLook.FadeIn(hub.Surface); HubLook.FadeOut(hub.Surface); }
+            for (int i = 0; i < 10000; i++) { HubLook.FadeIn(surface); HubLook.FadeOut(surface); }
             grew = GC.GetTotalMemory(false) - mem;
             ran = GC.CollectionCount(0) - gcs;
             Check(grew < 4096 && ran == 0, "hub look: fading the hub in and out again allocates nothing", grew + " bytes, " + ran + " collections over 10000 pairs");
-            hub.Dispose();
-            shell.Dispose();
+            surface.Dispose();
             yield return null;
         }
     }

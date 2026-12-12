@@ -575,7 +575,7 @@ namespace LayoutProbe
         }
 
         // The window's body holds the button row; the footer is the body's next sibling.
-        static VisualElement HubBody(SuiteHub h) => HubButton(h, "hub-close")?.parent?.parent;
+        static VisualElement HubBody(SuiteHub h) => HubButton(h, "hub-settings")?.parent?.parent;
         static VisualElement HubFooter(SuiteHub h)
         {
             var body = HubBody(h);
@@ -626,7 +626,7 @@ namespace LayoutProbe
                 : hub.Surface.Root.Query<Button>().ToList().Where(b => b.name != null && b.name.StartsWith("hub-")).Select(b => b.name).ToList();
             var footer = HubFooter(hub);
             bool hint = footer != null && Texts(footer).Any(t => t.Contains("Alt+X"));
-            Check(hub.Visible && names.SequenceEqual(new[] { "hub-ping", "hub-settings", "hub-close" }) && hint, "hub: Toggle shows the hub with its buttons",
+            Check(hub.Visible && names.SequenceEqual(new[] { "hub-close", "hub-ping", "hub-settings" }) && hint, "hub: Toggle shows the hub with its buttons",
                   hub.Visible + " / " + string.Join(",", names.ToArray()) + " / footer hint " + hint);
             var win = HubWindow(hub);
             var first = HubButton(hub, "hub-ping");
@@ -665,6 +665,27 @@ namespace LayoutProbe
             shell.Open();
             yield return null;
             shell.Hide();
+            yield return null;
+            // The hub's window grows into the menu's: part of the way there they share one rect, at rest only the menu is left.
+            hub.Show();
+            yield return null;
+            var menuWin = shell.Window.Root;
+            Rect small = HubWindow(hub).worldBound;
+            Submit(HubButton(hub, "hub-settings"));
+            bool together = false;
+            float g0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup - g0 < 0.4f * Facet.Anim.Speed + 0.3f)
+            {
+                Rect a = HubWindow(hub).worldBound, b = menuWin.worldBound;
+                if (hub.Surface.Root.resolvedStyle.display != DisplayStyle.None && b.width > small.width + 5f && b.width < shell.Window.Rect.width - 5f)
+                    together = Near(a.x, b.x, 1f) && Near(a.y, b.y, 1f) && Near(a.width, b.width, 1f) && Near(a.height, b.height, 1f);
+                yield return null;
+            }
+            Rect full = menuWin.worldBound, want = shell.Window.Rect;
+            bool rest = Near(full.x, want.x, 1f) && Near(full.width, want.width, 1f) && Near(full.height, want.height, 1f)
+                        && hub.Surface.Root.resolvedStyle.display == DisplayStyle.None && Near(shell.Window.Body.resolvedStyle.opacity, 1f, 0.01f);
+            Check((together || Facet.Anim.Speed <= 0f) && rest, "hub: its window grows into the menu's", "together " + together + " / " + full + " of " + want);
+            hub.Toggle();
             yield return null;
             Check(opened && back && !hub.Visible, "hub: Settings opens the menu and its close returns to the hub",
                   opened + " / " + back + " / " + hub.Visible);
@@ -741,8 +762,8 @@ namespace LayoutProbe
             string wideWhy;
             bool wideFits = HubFits(hub2, out wideWhy);
             var win2 = HubWindow(hub2);
-            // Five buttons stand in one column: the window keeps its minimum width.
-            Check(wideFits && win2 != null && win2.worldBound.width <= 361f, "hub: a hub with more buttons stays one column wide and fits its buttons and footer",
+            // Four buttons stand in one column: the window keeps its width.
+            Check(wideFits && win2 != null && win2.worldBound.width <= 345f, "hub: a hub with more buttons stays one column wide and fits its buttons and footer",
                   (win2 == null ? "no window" : win2.worldBound.ToString()) + " / " + wideWhy);
             // The name this hub's check had while more buttons made it wider; kept so the PASS list keeps it. The hub refits
             // its width to one button, so the width itself is pinned by the check above.
@@ -844,7 +865,7 @@ namespace LayoutProbe
             hub4.Show();
             yield return Frames(3);
             Vector2 m4 = win4 == null ? Vector2.zero : win4.worldBound.center, p4 = hub4.Surface.Root.worldBound.center;
-            bool grew4 = win4 != null && win4.worldBound.height > h0 + 50f;
+            bool grew4 = win4 != null && win4.worldBound.height > h0 + 30f;
             bool centred4 = Mathf.Abs(m4.x - p4.x) <= 1f && Mathf.Abs(m4.y - p4.y) <= 1f;
             fw.Rect = new Rect(20f, 30f, fw.Rect.width, fw.Rect.height);
             hub4.Hide();
@@ -852,7 +873,7 @@ namespace LayoutProbe
             hub4.Show();
             yield return Frames(3);
             Rect moved = fw.Rect;
-            bool kept4 = Near(moved.x, 20f, 1f) && Near(moved.y, 30f, 1f) && moved.height < h0 + 50f;
+            bool kept4 = Near(moved.x, 20f, 1f) && Near(moved.y, 30f, 1f) && moved.height < h0 + 30f;
             Check(grew4 && centred4 && kept4, "hub: a centred hub stays centred as it grows, a moved one keeps its place",
                   "from " + h0 + " to " + (win4 == null ? "no window" : win4.worldBound.ToString()) + " centre " + m4 + " panel " + p4 + " / moved " + moved);
             hub4.Dispose();
