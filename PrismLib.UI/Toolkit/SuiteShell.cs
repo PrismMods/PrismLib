@@ -31,6 +31,7 @@ namespace PrismLib.UI.Toolkit
             _adapter = adapter;
             _editorShowing = () => _adapter.LayoutEditorShowing;   // once: the wait reads it every frame
             Suite.Wear(adapter.Host.Theme);
+            Suite.AddSymbols(adapter.Host);
         }
 
         public SuiteAdapter Adapter { get { return _adapter; } }

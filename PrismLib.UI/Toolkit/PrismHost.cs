@@ -15,6 +15,7 @@ namespace PrismLib.UI.Toolkit
             {
                 if (_instance != null) return _instance;
                 _instance = Make(Words.Self, Words.T);
+                Suite.AddSymbols(_instance);
                 return _instance;
             }
         }
@@ -45,6 +46,7 @@ namespace PrismLib.UI.Toolkit
             o.Read = k => Window.Read != null ? Window.Read(k) : null;
             o.Write = (k, v) => { if (Window.Write != null) Window.Write(k, v); };
             o.Theme = Theme.Default.Twin;
+            o.SansFonts = Suite.SansFonts();
         });
 
         /* Elements built before they have a parent resolve to this host, so Facet translates them
