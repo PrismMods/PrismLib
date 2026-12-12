@@ -169,9 +169,7 @@ namespace PrismLib.UI.Toolkit
                 o.Undoable = false;
             });
             var row = c.Root;
-            var power = row.Q("control");   // before its label, as Celestine stands a switch
-            row.Insert(0, power);
-            power.style.marginRight = 8f;
+            row.Q("control").style.marginLeft = 8f;   // sized to its content, the label would touch the switch
             window.TitleBarRight.Insert(0, row);
             row.style.flexGrow = 0f;
             row.style.flexShrink = 0f;
