@@ -135,7 +135,7 @@ namespace PrismLib.UI.Toolkit
             }
             surface.Visible = false;   // shown by Show, once sized
             FocusRing.PointerBlurs(surface.Root);
-            var w = new Facet.Window(surface.Root, id, a.Title, new Rect(0f, 0f, MinWidth, 160f));
+            var w = new Facet.Window(surface.Root, id, a.Logo.HasValue ? "" : a.Title, new Rect(0f, 0f, MinWidth, 160f));
             _window = w;
             w.Raised += () => surface.BringToFront();
             // Nothing here to undo, size or close a second way: Close, Escape and the hotkey all close it.
@@ -147,7 +147,7 @@ namespace PrismLib.UI.Toolkit
                 _logo = new VisualElement { name = "hub-logo", pickingMode = PickingMode.Ignore };
                 _logo.style.backgroundImage = new StyleBackground(a.Logo.Value);
                 w.Body.Add(_logo);
-                HubLook.Logo(_logo, a.Title == null ? null : a.Title.ToUpperInvariant());
+                HubLook.Logo(_logo, a.HubName == null ? null : a.HubName.ToUpperInvariant());
             }
             // A column, as the old hub stood its buttons: the window stays one button wide however many a mod adds.
             var row = Facet.Ui.Box(w.Body);
@@ -172,6 +172,10 @@ namespace PrismLib.UI.Toolkit
             HubLook.Wear(surface, w.Root);
             HubLook.Bare(w.TitleBarRight.parent);
             HubLook.Bare(w.Footer);
+            // The hint is all the footer holds: centred under the buttons.
+            w.Footer[0].style.display = DisplayStyle.None;
+            w.Footer[1].style.marginRight = 0f;
+            w.Footer.style.justifyContent = Justify.Center;
             if (!w.HasStoredGeometry)
             {
                 // Centred on the first layout that knows the panel's size.
