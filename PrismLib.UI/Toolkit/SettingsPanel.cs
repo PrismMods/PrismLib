@@ -114,12 +114,13 @@ namespace PrismLib.UI.Toolkit
             set
             {
                 if (_surface == null) return;
+                bool was = _surface.Visible;
                 _surface.Visible = value;
+                if (value && !was) SuiteMotion.Open(_surface.Inner);
                 if (value)
                 {
                     if (_window == null) return;
                     _window.Reclamp();
-                    Anim.SlideIn(_window.Root, -10f, Anim.Fast);
                     Reload();
                 }
             }
@@ -158,6 +159,7 @@ namespace PrismLib.UI.Toolkit
 
             _window = new Window(_surface.Root, Slug(title), title,
                                  new Rect(120f, 80f, 760f, 560f), () => Visible = false);
+            SuiteMotion.Attach(_surface.Inner, _window.Root);
             _window.OnRaise = () => _surface.BringToFront();
 
             if (_navPages != null)

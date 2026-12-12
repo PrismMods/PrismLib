@@ -149,6 +149,12 @@ namespace PrismLib.UI.Toolkit
             return null;
         }
 
+        private int RailIndex(string key)
+        {
+            SuiteCategory c;
+            return key == null || OnRail(key, out c) == null ? -1 : c.Group * 1000 + Categories().IndexOf(c);
+        }
+
         private bool Shown(SuitePage p)
         {
             return p != null && (p.Visible == null || Facet.Safe.Get(Host, "SuitePage.Visible", p.Visible, false));
@@ -219,7 +225,12 @@ namespace PrismLib.UI.Toolkit
             if (p.panel != null)   // on screen, not the search index's throwaway
             {
                 // A new page fades in; a rebuild of the one shown (a language switch, a list change) does not flash.
-                if (page.Key != CurrentPage) Facet.Anim.FadeIn(p, Facet.Anim.Fast);
+                if (page.Key != CurrentPage)
+                {
+                    int from = RailIndex(CurrentPage), to = RailIndex(page.Key);
+                    if (from < 0 || from == to) Facet.Anim.FadeIn(p, Facet.Anim.Fast);
+                    else SuiteMotion.Page(p, to > from ? 1f : -1f);   // from the side of the rail it lies on
+                }
                 CurrentPage = page.Key;
                 _currentFeature = page.Feature;
                 Host.Write(PageStore, page.Key);

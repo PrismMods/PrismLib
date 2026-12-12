@@ -80,6 +80,7 @@ namespace PrismLib.UI.Toolkit
             {
                 SuiteChrome.Dress(sw.Window);
                 SuiteChrome.Place(sw.Window);
+                SuiteMotion.Attach(sw.Surface, sw.Window.Root);
                 AddLogo(sw.Window, _adapter.HeaderLogo);
                 AddVersion(sw.Window, _adapter.Version);
                 var nav = sw.Nav;
@@ -130,6 +131,9 @@ namespace PrismLib.UI.Toolkit
             l.style.marginRight = 14f;
             l.style.marginTop = 3f;     // on the title's baseline
             l.style.flexShrink = 0f;
+            // Measured a hair short at some scales, a whole version turned into an ellipsis.
+            l.style.textOverflow = TextOverflow.Clip;
+            l.style.overflow = Overflow.Visible;
         }
 
         /// Shows the window, on pageKey when given. A category added or removed since the last open joins the rail first.
@@ -140,7 +144,9 @@ namespace PrismLib.UI.Toolkit
             if (CategoryKeys() != _builtCategories) RebuildRail();
             if (pageKey != null) Go(pageKey);
             ApplyLook();
+            bool was = Visible;
             _sw.Surface.Visible = true;
+            if (!was) SuiteMotion.Open(_sw.Surface);
         }
 
         public bool Hide()

@@ -87,10 +87,12 @@ namespace PrismLib.UI.Toolkit
             set
             {
                 if (_surface == null) return;
+                bool was = _surface.Visible;
                 _surface.Visible = value;
+                if (value && !was) SuiteMotion.Open(_surface.Inner);
                 if (value)
                 {
-                    if (_window != null) { _window.Reclamp(); Anim.SlideIn(_window.Root, -10f, Anim.Fast); }
+                    if (_window != null) _window.Reclamp();
                     RebuildTabs();
                     Refresh();
                 }
@@ -131,6 +133,7 @@ namespace PrismLib.UI.Toolkit
 
             _window = new Window(root, "PrismDebug", title,
                                  new Rect(60f, 50f, 980f, 560f), () => Visible = false);
+            SuiteMotion.Attach(_surface.Inner, _window.Root);
             _window.OnRaise = () => _surface.BringToFront();
             var card = _window.Body;
 

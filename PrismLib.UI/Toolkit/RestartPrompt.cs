@@ -63,7 +63,9 @@ namespace PrismLib.UI.Toolkit
             if (_surface == null && !Build()) return;
             _body.text = Words.OwnF("{0} updated. Restart the game to load the new version.", string.Join(Words.Own(" and "), _mods.ToArray()));
             _rememberRow.style.display = _write != null ? DisplayStyle.Flex : DisplayStyle.None;
+            bool was = _surface.Visible;
             _surface.Visible = true;
+            if (!was) SuiteMotion.Open(_surface.Inner);
         }
 
         private static bool Build()
@@ -92,6 +94,7 @@ namespace PrismLib.UI.Toolkit
                 card.style.scale = new Scale(new Vector2(Suite.FullSize, Suite.FullSize));
                 var sz = floating.Twin.Sizes;
                 Ui.SetPadding(card, sz.Pad);
+                SuiteMotion.Attach(_surface.Inner, card);
                 var title = Ui.Text(Words.Own("Restart to finish updating"), card, 14f);
                 title.style.unityFontStyleAndWeight = FontStyle.Bold;
                 title.style.whiteSpace = WhiteSpace.Normal;
