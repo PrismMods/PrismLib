@@ -18,7 +18,7 @@ for a in mscorlib System System.Core netstandard UnityEngine.CoreModule UnityEng
          UnityEngine.TextCoreFontEngineModule UnityEngine.TextRenderingModule UnityEngine.IMGUIModule Unity.TextMeshPro; do
     if [ -f "$M/$a.dll" ]; then R+=("-r:$M/$a.dll"); fi
 done
-mcs -target:library -out:LayoutProbe.dll -nostdlib "${R[@]}" -r:"$G/UserLibs/UnityModManager.dll" -r:"$UI" -r:"../../lib/$FACET.dll" -r:"$PL" LayoutProbe.cs AutoTest.cs AutoTest.Suite.cs AutoTest.Shell.cs AutoTest.Filter.cs AutoTest.HubLook.cs DemoSuite.cs Perf.cs ../../bootstrap/PrismSettingRows.cs
+mcs -target:library -out:LayoutProbe.dll -nostdlib "${R[@]}" -r:"$G/UserLibs/UnityModManager.dll" -r:"$UI" -r:"../../lib/$FACET.dll" -r:"$PL" LayoutProbe.cs AutoTest.cs AutoTest.Suite.cs AutoTest.Shell.cs AutoTest.EditorWords.cs AutoTest.HubLook.cs DemoSuite.cs Perf.cs ../../bootstrap/PrismSettingRows.cs
 mkdir -p "$G/UMMMods/LayoutProbe"
 cp LayoutProbe.dll Info.json "$UI" "../../lib/$FACET.dll" "$G/UMMMods/LayoutProbe/"
 rm -f "$G/UMMMods/LayoutProbe/probe.log"

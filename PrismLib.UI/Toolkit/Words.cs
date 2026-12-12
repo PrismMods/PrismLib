@@ -118,7 +118,6 @@ namespace PrismLib.UI.Toolkit
             { "Run", "실행" },
             { "Undo", "실행 취소" },
             { "Redo", "다시 실행" },
-            { "All", "전체" },
             { "Undo {0}", "실행 취소: {0}" },
             { "Redo {0}", "다시 실행: {0}" },
             { "Sure?", "정말요?" },

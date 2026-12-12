@@ -423,7 +423,6 @@ namespace LayoutProbe
             yield return SuitePageChecks();
             yield return SuiteHubChecks();
             yield return HubLookChecks();
-            yield return FilterChecks();
 
             Main.Log("AUTOTEST DONE pass=" + _pass + " fail=" + _fail);
             yield return null;

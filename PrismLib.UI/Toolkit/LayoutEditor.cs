@@ -15,10 +15,7 @@ namespace PrismLib.UI.Toolkit
 
        Selection follows Quartz: a press on an unselected frame selects it; a press on the
        selected frame drags it; a click without movement on overlapping frames moves the
-       selection one layer down, so a covered element is always reachable.
-
-       Filter (LayoutEditor.Filter.cs) narrows that to one owner's elements, chosen on a tab bar
-       at the top; the others are dimmed and the pointer passes through them. */
+       selection one layer down, so a covered element is always reachable. */
     public sealed partial class LayoutEditor : IDisposable
     {
         private readonly Func<IEnumerable<EditTarget>> _source;
@@ -47,7 +44,7 @@ namespace PrismLib.UI.Toolkit
         public LayoutEditor(Func<IEnumerable<EditTarget>> source, UnityEngine.TextCore.Text.FontAsset font = null)
         {
             _source = source ?? (() => new EditTarget[0]);
-            // PrismLib's words, whoever opens it: Quartz's table maps "Undo" and "All" to other senses.
+            // PrismLib's words, whoever opens it: Quartz's table maps "Undo" to another sense.
             _surface = new Surface("PrismLayoutEditor", Layer.Modal, font, Facet.Host.Named(PrismHost.Owner(Words.Self)));
             _surface.Hidden += OnSurfaceHidden;     // Escape hides the surface directly
             _th = _surface.Theme;
@@ -91,10 +88,12 @@ namespace PrismLib.UI.Toolkit
             _empty.style.display = _all.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             // A lone target is selected straight away: there is nothing to choose between, and its
             // side panel only shows for a selection (players took the empty editor for a lost panel).
-            if (_selected == null && _all.Count == 1 && Movable(_all[0])) { _selected = _all[0]; SelectionChanged(); }
-            ReloadFilter();
+            if (_selected == null && _all.Count == 1) { _selected = _all[0]; SelectionChanged(); }
             Tick();
         }
+
+        /// Does nothing: every mod's elements can always be moved. Kept for mods built against 1.0, which set it.
+        public string Filter { get; set; }
 
         /// Call every frame from the host's update.
         public void Tick()
@@ -148,7 +147,7 @@ namespace PrismLib.UI.Toolkit
 
             var done = Ui.Btn("Done", () => Visible = false, _layer);
             done.name = "layout-done";   // the label is translated (Words.T), the name is not
-            // A solid accent button at a fixed spot, the top right (the filter rail holds the left edge), drawn over every frame.
+            // A solid accent button at a fixed spot, the top right, drawn over every frame.
             done.style.position = Position.Absolute;
             done.style.top = 12; done.style.right = 24;
             done.style.paddingLeft = 22; done.style.paddingRight = 22;
@@ -158,7 +157,6 @@ namespace PrismLib.UI.Toolkit
             _layer.RegisterCallback<PointerMoveEvent>(OnMove);
             _layer.RegisterCallback<PointerUpEvent>(OnUp);
             BuildExtras();
-            BuildFilter();
         }
 
         private VisualElement FullLayer()
@@ -231,8 +229,6 @@ namespace PrismLib.UI.Toolkit
             f.Tag.style.display = DisplayStyle.Flex;
             f.Tag.style.left = left;
             f.Tag.style.top = top - tagH - 3f < 0f ? top + b[3] * k + 3f : top - tagH - 3f;
-            float o = Movable(f) ? 1f : Dimmed;
-            f.Box.style.opacity = o; f.Tag.style.opacity = o;
         }
 
         // Frames under a screen point, topmost (last drawn) first.
@@ -242,7 +238,7 @@ namespace PrismLib.UI.Toolkit
             for (int i = _all.Count - 1; i >= 0; i--)
             {
                 var f = _all[i];
-                if (f.Broken || f.B == null || !Movable(f)) continue;
+                if (f.Broken || f.B == null) continue;
                 // In the box's own frame, so a turned box is hit where it is drawn.
                 Vector2 local = Rotate(s - new Vector2(f.B[0], f.B[1]), -RotationOf(f));
                 if (Math.Abs(local.x) <= f.B[2] / 2f && Math.Abs(local.y) <= f.B[3] / 2f) hit.Add(f);
@@ -371,8 +367,6 @@ namespace PrismLib.UI.Toolkit
         partial void EndGesture(Frame f);
         partial void DuringMove(Frame f, Vector2 centre);
         partial void BeginExtra(Vector2 s, int pointerId, ref bool handled);
-        partial void BuildFilter();
-        partial void ReloadFilter();
 
         private void SelectionChanged() => SelectionChangedExtras();
 
