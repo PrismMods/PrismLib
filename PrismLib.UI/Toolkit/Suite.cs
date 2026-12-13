@@ -162,8 +162,9 @@ namespace PrismLib.UI.Toolkit
                 SelectedBg = Role.Danger, SelectedText = Role.AccentText, FocusBorder = Role.Focus };
             k.FlatButton = new Look { Text = Role.Text, FocusBorder = Role.Focus };
             k.AccentButton = new Look { Bg = Role.Accent, Text = Role.AccentText, HoverBg = Role.Focus, PressedBg = Role.Accent, FocusBorder = Role.Focus };
-            // Rows lie flat on the window: no card behind them, no line between them, no hover.
-            k.Row = new Look();
+            // Rows lie flat on the window: no card behind them, no line between them. They light on hover
+            // in Group, Celestine's own row hover.
+            k.Row = new Look { HoverBg = Role.Row };
             k.RailItem = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text };
             k.Field = new Look { Bg = Role.TitleBar, Text = Role.Text, Border = Role.TitleBar, FocusBorder = Role.Focus };
             k.Ring = new Look { FocusBorder = Role.Focus };
