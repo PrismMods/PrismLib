@@ -118,6 +118,12 @@ namespace PrismLib.UI.Toolkit
         {
             b.name = "close";
             Facet.Words.Label(b, "Close");
+            Plain(b);
+        }
+
+        /// A title-bar button with words, as Close is.
+        internal static void Plain(Button b)
+        {
             Paint.Look(b, Facet.Theme.For(b).Looks.Button);
             b.style.width = StyleKeyword.Auto;
             b.style.height = ControlHeight;

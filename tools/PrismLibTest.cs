@@ -382,6 +382,34 @@ static class PrismLibTest
 
         KeyLayout();
 
+        Console.WriteLine("problem report");
+        {
+            const string home = "/Users/kim", user = "kim";
+            Check(ProblemReport.Redact("/Users/kim/Library/x kim said; kimchi /Users/kimberly", home, user)
+                  == "~/Library/x <user> said; kimchi /Users/kimberly", "home and name go, longer words stay");
+            Check(ProblemReport.Redact("userdata/12345/7 id 76561198012345678 n 176561198012345678", home, user)
+                  == "userdata/<steamid>/7 id <steamid> n 176561198012345678", "Steam IDs go, a longer number stays");
+            Check(ProblemReport.Redact("C:\\Users\\KIM\\a", "C:\\Users\\kim", "kim") == "~\\a", "a Windows home, any case");
+            var gz = ProblemReport.Pack(new Dictionary<string, object> { { "mod", "Topaz 1.4.0" }, { "note", "from /Users/kim \"hi\"\n" },
+                                                                         { "game", new Dictionary<string, string> { { "version", "3.4.0" } } } },
+                                        new Dictionary<string, string> { { "TopazLog.txt", "at /Users/kim/x" } }, home, user);
+            string json;
+            using (var z = new System.IO.Compression.GZipStream(new MemoryStream(gz), System.IO.Compression.CompressionMode.Decompress))
+            using (var rd = new StreamReader(z)) json = rd.ReadToEnd();
+            Check(json == "{\"meta\":{\"mod\":\"Topaz 1.4.0\",\"note\":\"from ~ \\\"hi\\\"\\n\",\"game\":{\"version\":\"3.4.0\"}},\"logs\":{\"TopazLog.txt\":\"at ~/x\"}}",
+                  "packs redacted JSON: " + json);
+            var big = new string('x', 12 * 1024 * 1024);
+            var rnd = new Random(1); var noise = new System.Text.StringBuilder();
+            for (int i = 0; i < 8 * 1024 * 1024; i++) noise.Append((char)rnd.Next(33, 126));
+            Check(ProblemReport.Pack(new Dictionary<string, object> { { "mod", "T" } }, new Dictionary<string, string> { { "a", noise.ToString() }, { "b", big } }, home, user).Length
+                  <= ProblemReport.MaxBytes, "a log too big to send keeps only its end");
+            Check(ProblemReport.IdOf("{\"id\": \"ab2cd7ef\"}") == "ab2cd7ef" && ProblemReport.IdOf("{}") == null, "reads the report ID");
+            var log = Path.GetTempFileName();
+            File.WriteAllText(log, "1\r\n2\n3\n4");
+            Check(ProblemReport.Tail(log, 2) == "3\n4" && ProblemReport.Tail(log + "-none", 2) == null, "a log's last lines, none for no file");
+            File.Delete(log);
+        }
+
         Console.WriteLine(_fail == 0 ? "ALL PASS" : _fail + " FAILED");
         return _fail == 0 ? 0 : 1;
     }

@@ -83,6 +83,7 @@ namespace PrismLib.UI.Toolkit
                 SuiteMotion.Attach(sw.Surface, sw.Window.Root);
                 AddLogo(sw.Window, _adapter.HeaderLogo);
                 AddVersion(sw.Window, _adapter.Version);
+                SuiteReport.Add(sw.Window, _adapter);
                 var nav = sw.Nav;
                 sw.Window.ShowSearch(_adapter.Key("suite.search", "Search"), q => nav.Filter(q));
                 nav.AddSearchSource(_adapter.SearchRows);
