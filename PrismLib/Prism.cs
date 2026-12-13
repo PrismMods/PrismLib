@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace PrismLib
 {
@@ -20,7 +21,7 @@ namespace PrismLib
         /* Bump the MINOR for additive API, the MAJOR for a break. The bootstrapper in each mod
            compares this against what it requires and loads the newest copy it can find, so three
            mods shipping three different builds converge on one assembly at runtime. */
-        public static readonly Version Version = new Version(0, 3, 12);
+        public static readonly Version Version = new Version(1, 0, 1);
 
         private static readonly Dictionary<string, ModHandle> _mods = new Dictionary<string, ModHandle>(StringComparer.OrdinalIgnoreCase);
         private static readonly object _lock = new object();
@@ -50,6 +51,36 @@ namespace PrismLib
         public const string FpsKey = "fps.show";
         /// What to do once a mod installs an update: 0 ask, 1 restart, 2 later (RestartPrompt's values).
         public const string RestartKey = "update.restart";
+        /// A standard transition's length in ms, for every Facet window. Bridges copy it into Anim.Duration each frame.
+        public const string AnimKey = "anim.duration";
+
+        /// anim.duration, 0-400; missing or unparsable reads as 120.
+        public static int AnimDuration
+        {
+            get
+            {
+                long v;
+                if (!long.TryParse(Config.Get(AnimKey), NumberStyles.Integer, CultureInfo.InvariantCulture, out v)) return 120;
+                return (int)(v < 0 ? 0 : v > 400 ? 400 : v);
+            }
+        }
+
+        /// Whether every Facet window glides to where the mouse wheel sends it. Bridges copy it into Anim.SmoothScroll each frame.
+        public const string SmoothKey = "scroll.smooth";
+
+        /* scroll.smooth: off only when the stored value, trimmed, is "0" or "false" (any case); missing, empty or
+           anything else reads on, the default. Not Config.GetBool, which reads garbage as off. Bridges parse
+           Config.Get(SmoothKey) by this same rule themselves: a published 0.3.12 install lacks this member. */
+        public static bool SmoothScroll
+        {
+            get
+            {
+                string v = Config.Get(SmoothKey);
+                if (v == null) return true;
+                v = v.Trim();
+                return v != "0" && !v.Equals("false", StringComparison.OrdinalIgnoreCase);
+            }
+        }
 
         private static bool _ownDescribed;
 
@@ -69,10 +100,28 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
+                    Id = AnimKey, Kind = SettingKind.Int, Label = "Animation duration (ms)", Page = "PrismLib", Group = "Animation",
+                    Tooltip = "Length of a standard transition in every Prism window. 0 turns animation off.",
+                    Keywords = new[] { "animation", "duration", "speed", "motion", "transition", "ms" },
+                    Order = int.MinValue + 1, Min = 0, Max = 400,
+                    Get = () => AnimDuration,
+                    Set = v => Config.Set(AnimKey, ((int)Math.Max(0, Math.Min(400, Convert.ToDouble(v, CultureInfo.InvariantCulture)))).ToString(CultureInfo.InvariantCulture)),
+                },
+                new SettingEntry
+                {
+                    Id = SmoothKey, Kind = SettingKind.Bool, Label = "Smooth scrolling", Page = "PrismLib", Group = "Animation",
+                    Tooltip = "Glide to where the mouse wheel sends you instead of jumping, in every Prism window.",
+                    Keywords = new[] { "smooth", "scroll", "scrolling", "wheel", "glide", "animation" },
+                    Order = int.MinValue + 2,
+                    Get = () => SmoothScroll,
+                    Set = v => Config.SetBool(SmoothKey, Convert.ToBoolean(v)),
+                },
+                new SettingEntry
+                {
                     Id = RestartKey, Kind = SettingKind.Enum, Label = "After a mod update", Page = "PrismLib", Group = "Updates",
                     Tooltip = "What to do once a Prism mod has installed an update",
                     Keywords = new[] { "restart", "update", "relaunch", "remember" },
-                    Order = int.MinValue + 1,
+                    Order = int.MinValue + 3,
                     Options = new[] { "Ask", "Restart now", "Restart later" },
                     Get = () => GetRestartChoice(),
                     Set = v => Config.Set(RestartKey, Convert.ToInt32(v).ToString()),

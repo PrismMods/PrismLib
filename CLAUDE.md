@@ -36,15 +36,37 @@ management for logs, player data, save data and fields, so the mods feel like on
   class layout and resolve when the type loads — before any method runs, so before `Ensure()` can
   install the library. This shipped and took both mods down with
   `OnToggle: TypeLoadException`. Hold handles as `object`, cast at use. A **`PrismLib.UI` type in a
-  field is fine** — that assembly ships beside the mod, so it is always there.
+  field is fine for a mod that ships and requires PrismLib.UI beside it (Topaz, Sapphire and CamDisplay
+  hold its types in bridge fields), unless a method the mod runs before checking UI availability
+  names that class. A mod that must start without PrismLib.UI (Quartz, which ships it in its runtime
+  store) keeps the rule for those types too.**
+  The assembly ships beside the mod, but it can still be missing (deleted, blocked) or older than
+  the mod expects (another mod's copy loaded first), and Mono lays out every field of a class when
+  it JIT-compiles a call into it: a `Recolour` that named `PrismWindows` after its own UI check
+  threw `TypeLoadException` before the check ran, and Quartz's whole runtime failed to start
+  (found 2026-11-07). Reach such classes only through NoInlining `…Impl` methods, called after the
+  check.
   `tools/check-bridge.sh <Mod.dll> <Namespace.PrismBridge> [ungated methods...]` catches both
   failure modes: it loads a built mod with `PrismLib.dll` absent but `PrismLib.UI.dll` present (the
   real shape of a failed install), and JIT-compiles each named method that the mod calls without
   checking `Available`:
 
   ```
-  ./tools/check-bridge.sh …/Sapphire.dll Sapphire.PrismBridge Init Shutdown TickDebug ToggleDebug DebugTabs
+  ./tools/check-bridge.sh …/Sapphire.dll Sapphire.PrismBridge Init Shutdown TickDebug TickAnim ToggleDebug DebugTabs
   ```
+
+  **The JIT step alone proves nothing on this Mac's Mono (6.14.1):** `PrepareMethod` defers
+  missing-type failures to run time, so a method that names a `PrismLib.dll` type JITs "ok" and
+  only throws when it runs (found 2026-11-07 by Quartz's bridge task). So check-bridge also scans
+  each named method's IL, resolving every token, parameter and local type with `PrismLib.dll`
+  absent, follows calls into its lambdas and the `<>c`/display classes it touches, and checks those
+  classes' field types. It prints the offending method and the PrismLib member. Keep the JIT step
+  too: other runtimes do fail there. The scan also lays out the fields of every one of the mod's own
+  classes an ungated method calls into, as Mono does at JIT time.
+  **`NO_UI=1`** runs the same check with `PrismLib.UI.dll` absent too (Facet stays): use it for a mod
+  that must start without PrismLib.UI (Quartz). Topaz, Sapphire and CamDisplay FAIL it by design, at their
+  bridges' own PrismLib.UI fields. A normal run whose mod folder has no `PrismLib.UI.dll` (a bare
+  `bin/` output) says so, because it is then a NO_UI run as well.
 - **No caller outside the bridge may mention a PrismLib type** — the CLR resolves a method's types
   when that method is JITted.
 - **Each mod's `release.sh` must copy `lib/PrismLib.UI.dll` into the zip.** Leaving it out breaks
@@ -64,9 +86,13 @@ management for logs, player data, save data and fields, so the mods feel like on
 ## Dev loop
 
 `./dev.sh` — build both assemblies, run the offline test, and install straight into the game:
-`PrismLib.dll` where the bootstrapper would have put it, `PrismLib.UI.dll` into every mod folder
-that already has a copy, and both into `../Sapphire/lib` and `../Topaz/lib`. Then reload in-game
-(Ctrl+F10).
+`PrismLib.dll` where the bootstrapper would have put it, `PrismLib.UI.dll` (with the Facet copy it
+references) into every mod folder that already has one. It also copies them into each repo's `lib/`
+named by `REPOS`, a space-separated list of sibling paths; unset, it is `../Sapphire ../Topaz
+../CamDisplay`, and `REPOS=""` opts out. It prints every target it will touch (`game`, `mods`,
+`repo`) and each copy as it makes it. A run from a worktree MUST pass `REPOS` (for example
+`REPOS="../Topaz-suite ../Sapphire-suite ../CamDisplay-suite" ./dev.sh`), or it refreshes the main
+checkouts instead. Then reload in-game (Ctrl+F10).
 
 **No release for a test.** The release path exists so end users get the library; it has no business
 in the edit-test loop. Leave the version alone while iterating — the bootstrapper only replaces its
@@ -81,10 +107,10 @@ Cut a release when something is ready to ship, not to try it.
 - `./release.sh <ver>` also stamps both AssemblyInfos and `Prism.Version`, and regenerates
   `prismlib.json`. Then upload BOTH DLLs to the `v<ver>` GitHub release and push.
 - **Version steps by 0.0.1** unless the change is genuinely major. The user decides versions.
-- `./release.sh <ver>` also uploads `lib/Facet.0.1.dll` as a release asset and writes a `facet` entry
+- `./release.sh <ver>` also uploads `lib/Facet.0.2.dll` as a release asset and writes a `facet` entry
   (name, url, sha256) into `prismlib.json`.
 - Consuming mods refresh with `lib/update-prismlib.sh` (which fetches `facet` when the feed has one);
-  `deploy.sh` calls it when a DLL is missing, and fails if `lib/Facet.0.1.dll` is still missing.
+  `deploy.sh` calls it when a DLL is missing, and fails if `lib/Facet.0.2.dll` is still missing.
 
 ## The shared debug window
 
@@ -142,7 +168,7 @@ undo/redo). Spec: `docs/superpowers/specs/2026-11-06-camdisplay-design.md` Part 
 ## Facet
 
 `PrismLib.UI` stands on **Facet** (`../Facet`, its own repo; read `../Facet/README.md` and
-`../Facet/CLAUDE.md`), a game-agnostic UI engine, `netstandard2.1`, shipped as `Facet.0.1.dll`.
+`../Facet/CLAUDE.md`), a game-agnostic UI engine, `netstandard2.1`, shipped as `Facet.0.2.dll`.
 
 - **What moved.** Surfaces and windows (`../Facet/Facet/Surface.cs`, `Window.cs`), theme and tokens
   (`Theme.cs`, `Tokens.cs`), input (`Input.cs`), key capture (`Core/KeyCapture.cs`),
@@ -159,12 +185,16 @@ undo/redo). Spec: `docs/superpowers/specs/2026-11-06-camdisplay-design.md` Part 
 - **Colours.** `Look` presets are copies; a literal colour written onto a Facet-built element sticks
   only after `Paint.Forget(e)`. `Ui.Text(color)` and `Ui.SetBorderColor` do that; do the same for
   any inline colour write on a Facet-built element.
-- **Shipping.** `Facet.0.1.dll` ships wherever `PrismLib.UI.dll` ships: each UMM mod folder,
+- **Shipping.** `Facet.0.2.dll` ships wherever `PrismLib.UI.dll` ships: each UMM mod folder,
   `UserLibs/` for MelonLoader builds, and each mod's `lib/`. Never name or place it so that
   `PrismLib.dll`'s shared folder could load it. `./dev.sh` refreshes every copy it finds (the
-  mod folders, the standalone `UMMMods/Facet`, and Sapphire's, Topaz's and CamDisplay's `lib/`) from
-  PrismLib's `lib/`; `UserLibs/` gets it from CamDisplay's `deploy.sh ML`.
-  `tools/update-facet.sh` rebuilds Facet and refreshes PrismLib's own `lib/Facet.0.1.dll` only (dev
+  mod folders, `UserLibs/`, the standalone `UMMMods/Facet`, and each repo in `REPOS`, default Sapphire,
+  Topaz and CamDisplay, space-separated, e.g. `REPOS="../Topaz-suite" ./dev.sh`; `REPOS=""` skips them all; a run from a worktree must pass REPOS explicitly) from PrismLib's
+  `lib/`. It also puts `PrismLib.dll` into both shared folders that exist: `UMMMods/PrismLib/` and
+  MelonLoader's `Mods/PrismLib/`. **The csproj alone names the Facet minor** (its `Reference Include`);
+  every script reads it from there, so a new minor is a csproj edit plus `tools/update-facet.sh`.
+  A stale `Facet.0.2.dll` elsewhere in the game folder loads first, so after `dev.sh` compare md5s.
+  `tools/update-facet.sh` (`FACET_ROOT` names the tree, default `../Facet`) rebuilds Facet and refreshes PrismLib's own `lib/Facet.0.2.dll` only (dev
   machines; `dev.sh` calls it when the file is missing; it refuses a Facet tree with uncommitted
   changes unless `FORCE=1`). `release.sh <ver>` uploads it with the release and lists it
   in `prismlib.json` as `facet`, so a mod's `lib/update-prismlib.sh` fetches it with a SHA-256 check;
@@ -174,6 +204,12 @@ undo/redo). Spec: `docs/superpowers/specs/2026-11-06-camdisplay-design.md` Part 
   it lacks or has older, and `Resolve` answers `Facet.<major>.<minor>` from the mod's own folder,
   `UserLibs/`, then any sibling mod folder. Neither reads from or writes to the shared PrismLib
   folder. `tools/check-bootstrap.sh` (run by `release.sh`) pins both against a throwaway mods root.
+  Runtime stores count as copy folders too, in both layouts (`<mods>/<Mod>/Runtime/versions/<ver>/` and
+  `<game>/UserData/<Mod>/Runtime/versions/<ver>/`, under both `Mods` and `UMMMods`), and `Resolve` finds
+  Facet there. Quartz ships `PrismLib.bundle`, `PrismLib.UI.dll` and `Facet.0.2.dll` only in its store
+  and refreshes its gitignored `lib/` with `tools/update-prismlib.sh`; `dev.sh` refreshes any store
+  copy that already holds a `PrismLib.UI.dll`. Topaz, Sapphire and CamDisplay see stores once they next
+  release; until then Quartz's own sync converges every copy one launch later.
 - **Compatibility (R21).** A Facet patch release adds no public API; any new public member bumps the
   minor (a new file name). Within one minor the first loaded copy wins, so a Facet copy beside an
   older PrismLib.UI must be harmless.
@@ -220,8 +256,8 @@ Order for the rest, each step leaving both mods building:
 6. Mod-specific screens (Sapphire's editor palettes, Topaz's `GameUiEditor`/`LocationEditor`) stay
    in their mods, built on the shared widgets.
 
-Done: step 1 (both Themes push their palette into `Tokens`, so a shared window wears the colours of
-the mod that opened it); Topaz's `LogViewer` (268 lines) deleted — the shared debug window
+Done: step 1 (both Themes push their palette into `Tokens`, so a shared window wears the accent of
+the mod that opened it; only the accent crosses); Topaz's `LogViewer` (268 lines) deleted — the shared debug window
 replaced it.
 
 Step 3 is under way: `Widgets` (labelled rows — toggle, slider, int slider, choice, text, action,
@@ -339,13 +375,20 @@ host's fonts under `/run/host/usr/share/fonts`. Every panel also gets one shared
 whose default font is ours and whose fallback list is empty — left null, UI Toolkit falls back to a
 built-in default that does the same failing OS lookup.
 
-**Colours are per window (`Theme`); sizes stay global (`Tokens`).** Widgets read
-`Theme.For(element)`: the nearest themed ancestor (a Surface, a popup card that took its anchor's),
-else the `Theme.Use` scope being built, else `Theme.Default`, which IS the Tokens fields — so a
-bridge's `PushTokens` still works. Panels build their window in the constructor, so bridges build
-them inside their own scheme (`Wearing(() => new SettingsPanel(…))`); setting `.Theme` afterwards
-misses the chrome. `Theme.FromAccent` is Quartz's derivation. Each mod keeps its palette in a
-`Theme` refreshed by `PushTokens` (Topaz amber, Sapphire blue, Quartz red).
+**Every Prism window wears the suite skin (`Suite`); each mod keeps its accent.** Every theme
+PrismLib.UI makes is shaped by `Suite` when it is made (`Theme.Default` and `new Theme()` wear it whole;
+`Theme.FromAccent` takes the sizes and looks, not the colours): Celestine's neutral greys, window corners of 6 and
+control corners of 3 (switches are pills), no cards and no lines between rows, the accent only on state,
+and every field of Facet's `Sizes` and `Looks`. `SuiteChrome` dresses the window frame (drawn undo and redo, a "Close"
+button, the diagonal grip, section headings as written), and `Suite.FullSize` (1.25) is what a mod's 100% draws at. The neutrals are the suite's: of a mod's `PushTokens`
+only `Tokens.Accent` reaches a window (Default reads it live). Sizes come from `Tokens` when a theme is
+made, so set them before. `FromAccent` keeps Quartz's derived colours in the suite's sizes and looks;
+`Recolour` on a suite theme re-dresses it in the suite and sets the accent. Widgets read `Theme.For(element)`: the nearest
+themed ancestor (a Surface, a popup card that took its anchor's), else the `Theme.Use` scope being
+built, else `Theme.Default`. Panels build their window in the constructor, so bridges build them inside
+their own scheme (`Wearing(() => new SettingsPanel(…))`); setting `.Theme` afterwards misses the
+chrome. A theme another host made is never dressed; a Facet-native host (Quartz) dresses its own with
+`Suite.Wear(t)`, then sets `Role.Accent` and `Role.Focus` (and `t.Notify()` on a later change).
 
 **Text goes through `Words.T`** — `Ui.Text`, `Ui.Btn`, row labels and tooltips, setting rows on
 intake — so page code never calls it. English is the key. **A string is translated only by the
@@ -359,7 +402,7 @@ is named after the mod), and a mod with no table shows English. Outside rows, ev
 translator (`Words.AddTranslator(Loc.T)`) answers in order. `Words.Language` comes from the
 bridge's language setting. A
 duplicate key in that table's initializer would throw from the static constructor and take every
-string with it — check with `grep -o '{ "[^"]*",' Toolkit/Words.cs | sort | uniq -d`.
+string with it — check with `sed -n '/Korean = new/,$p' PrismLib.UI/Toolkit/Words.cs | grep -o '{ "[^"]*",' | sort | uniq -d` (the Korean table only: the `Shared` set above it would print a false hit).
 
 `Theme` and `Words` are newer than 0.3.10: bridges reach them behind NoInlining + catch and hold
 a scheme as `object`, or an older copy loaded by another mod would stop the class loading.
@@ -398,6 +441,24 @@ readout moved out of Topaz (and Quartz) into `FpsCounter` — bottom-right, wher
 the new `Layer.Hud`, which is never in Facet's window stack, never counted as open, never closed by
 Escape and never blocks input. Bridges call `FpsCounter.Tick(setting)` every frame; it counts a frame
 once even with two mods ticking. Topaz carries an old `ShowFps = true` across once.
+
+The second is `anim.duration` (0-400 ms, default 120): Facet's shared animation speed is the setting
+/ 120, and it reaches only Facet-built windows, never a mod's old uGUI menus. PrismLib.dll cannot
+reference Facet, so each bridge copies `Prism.AnimDuration` into `PrismLib.UI.Toolkit.Anim.Duration`
+every frame, as `fps.show` is handled: Topaz's `PrismBridge.TickAnim` is the model (called at the top
+of `TickDebug`; CamDisplay calls it first in `Tick`). Both calls sit behind NoInlining and one
+catch, since an older PrismLib or PrismLib.UI may be the one loaded; list `TickAnim` among
+check-bridge's ungated methods.
+
+The third is `scroll.smooth` (on by default, in the Animation group after `anim.duration`): every Facet
+window glides to where the mouse wheel sends it. It reads off only when the stored value, trimmed, is
+"0" or "false" (any case); missing, empty or garbage reads on, so not `Config.GetBool`, which reads
+garbage as off. Bridges read `Config.Get(Prism.SmoothKey)` and parse it by that rule themselves rather
+than call `Prism.SmoothScroll`, which a published 0.3.12 install lacks (the `RestartKey` precedent).
+Each bridge copies it into `PrismLib.UI.Toolkit.Anim.SmoothScroll` every frame, which writes Facet's
+shared `Facet.SmoothScroll` only on a change. Since every bridge rewrites that switch each frame, a
+check sets `scroll.smooth` through Config and makes the bridge's copy in the frame it steps, never
+Facet's flag alone (LayoutProbe's `SuiteSmooth`).
 
 **Performance, measured 2026-10-25** (frame-time probe, Linux, fast CPU): windows add nothing per
 frame once built (10.0 ms avg / 12–14 ms worst at 100 FPS, open or closed); first open is one
@@ -467,6 +528,11 @@ A mod whose code does not run from its own folder passes the root: `Ensure(log, 
 Quartz loads from a versioned runtime store (`…/Runtime/versions/<ver>/`), where the guess put
 PrismLib at `…/Runtime/versions/PrismLib` — reproduced, and fixed by the anchor, in the same kind of
 layout check (2026-11-05). `UserLibs` is `<modsRoot>/../UserLibs` either way.
+
+`SyncUi` and `Resolve` look at both mods roots (`Mods`, `UMMMods` and `Plugins`, whichever exist beside each
+other) and at every runtime store: `<root>/<Mod>/Runtime/versions/<ver>/` and
+`<game>/UserData/<Mod>/Runtime/versions/<ver>/`. The layout is Quartz's, the rule is generic: a
+version folder with a `PrismLib.UI.dll` is a copy, one without is left alone.
 
 The resolver searches beside the mod, then the shared folder, then `<game>/UserLibs`. A MelonLoader
 build should ship `PrismLib.UI.dll` in **UserLibs**, not `Mods` — MelonLoader scans `Mods/*.dll` for

@@ -56,7 +56,7 @@ namespace PrismLib.UI.Toolkit
         private Window _window;
         private Tabs _tabs;
         private ScrollView _body;
-        private TextField _search;
+        private string _query;
         private Label _status;
         private readonly List<Entry> _rows = new List<Entry>();
         private readonly List<string> _pages = new List<string>();
@@ -114,12 +114,13 @@ namespace PrismLib.UI.Toolkit
             set
             {
                 if (_surface == null) return;
+                bool was = _surface.Visible;
                 _surface.Visible = value;
+                if (value && !was) SuiteMotion.Open(_surface.Inner);
                 if (value)
                 {
                     if (_window == null) return;
                     _window.Reclamp();
-                    Anim.SlideIn(_window.Root, -10f, Anim.Fast);
                     Reload();
                 }
             }
@@ -158,30 +159,26 @@ namespace PrismLib.UI.Toolkit
 
             _window = new Window(_surface.Root, Slug(title), title,
                                  new Rect(120f, 80f, 760f, 560f), () => Visible = false);
+            SuiteMotion.Attach(_surface.Inner, _window.Root);
             _window.OnRaise = () => _surface.BringToFront();
 
             if (_navPages != null)
             {
                 _nav = new Nav(_window.Body, _navPages());
+                SuiteChrome.Railed(_window.Inner);
                 _window.ShowSearch(Words.Own("Search settings…"), q => _nav.Filter(q));
                 _nav.OnInsetChanged = inset => _window.SetContentInset(inset);
+                _window.SetContentInset(_nav.LastInset); // Facet reported the first inset before the handler was set
                 _status = Ui.Muted("", _window.Footer);
                 _status.style.flexGrow = 1f;
                 _surface.Visible = false;
                 return;
             }
 
-            // Schema mode keeps its own search box: it has tabs rather than a rail, so the header
-            // toggle and its alignment do not apply.
-            _search = new TextField { value = "" };
-            _search.style.marginBottom = Tokens.Gap;
-            _search.style.fontSize = Tokens.FontSizeSmall;
-            _search.style.flexShrink = 0f;
-            Skin.When<TextField>(_search, Skin.Field);
-            _search.RegisterValueChangedCallback(_ => Paint());
-            _window.Body.Add(_search);
+            _window.ShowSearch(Words.Own("Search settings…"), q => { _query = q; Paint(); });
 
             _tabs = new Tabs(_window.Body, _ => Paint());
+            Suite.AlignTabs(_tabs.Element);
 
             _body = new ScrollView(ScrollViewMode.Vertical);
             _body.style.flexGrow = 1f;
@@ -194,6 +191,7 @@ namespace PrismLib.UI.Toolkit
             // pile up instead of scrolling.
             _body.contentContainer.style.flexShrink = 0f;
             Skin.When<ScrollView>(_body, Skin.Scroll);
+            SuiteChrome.Outset(_body);
             _window.Body.Add(_body);
 
             _status = Ui.Muted("", _window.Footer);
@@ -212,7 +210,7 @@ namespace PrismLib.UI.Toolkit
             {
                 if (r == null) continue;
                 var e = new Entry { Row = r };
-                As(r.Owner, () => e.Shown = Localised(r));
+                Words.As(r.Owner, () => e.Shown = Localised(r));
                 e.Page = string.IsNullOrEmpty(r.Page) ? Words.Own("General") : e.Shown.Page;
                 e.Label = Texts(r.Label, e.Shown.Label);
                 e.Context = Texts(r.Group, e.Shown.Group, r.Page, e.Page, r.Owner);
@@ -230,29 +228,25 @@ namespace PrismLib.UI.Toolkit
             if (_body == null) return;
             _body.Clear();
 
-            string q = (_search.value ?? "").Trim();
+            string q = (_query ?? "").Trim();
             string page = _tabs.SelectedName;
             // A search looks everywhere: filtering by the open tab as well would hide the hit the
             // user is looking for and leave them thinking the setting does not exist.
             var shown = q.Length > 0 ? Find(q) : _rows.FindAll(e => e.Page == page);
 
             /* One form per run of rows with one owner: the run builds under that owner's words, so
-               its section titles come from its own table too. A search is a flat list under
-               "owner · page · group" headers, because folding a section shut would hide a hit. */
+               its card titles come from its own table too. Each group is a card; in a search each
+               hit's card is headed "owner · page · group". */
             for (int i = 0; i < shown.Count;)
             {
-                var first = shown[i];
-                string head = q.Length > 0 ? Head(first) : null;
+                string owner = shown[i].Row.Owner;
                 var run = new List<Facet.Field>();
-                for (; i < shown.Count && shown[i].Row.Owner == first.Row.Owner && (head == null || Head(shown[i]) == head); i++)
-                    run.Add(Field(shown[i], head == null));
-                As(first.Row.Owner, () =>
-                {
-                    if (head != null) Widgets.Header(_body, head);
-                    Facet.Form.Build(_body, run);
-                });
+                for (; i < shown.Count && shown[i].Row.Owner == owner; i++)
+                    run.Add(Field(shown[i], q.Length > 0 ? Head(shown[i]) : shown[i].Row.Group));
+                Words.As(owner, () => Facet.Form.Build(_body, run, o => o.Cards = true));
             }
 
+            SuiteChrome.Headings(_body.contentContainer);
             if (shown.Count == 0) Ui.Muted(q.Length > 0 ? Words.OwnF("No setting matches '{0}'", q) : Words.Own("Nothing here yet"), _body);
             if (_status != null)
                 _status.text = shown.Count + " of " + _rows.Count + " setting(s)"
@@ -289,14 +283,14 @@ namespace PrismLib.UI.Toolkit
         /* SettingControl's ten members are FieldKind's first ten, in order. English goes in: the
            row's owner host translates it, now and on any relabel. Every Get is somebody else's
            delegate into a live mod; Facet turns one that throws into a dimmed row, not a dead window. */
-        private static Facet.Field Field(Entry e, bool grouped)
+        private static Facet.Field Field(Entry e, string group)
         {
             var r = e.Row;
             var get = r.Get;
             var set = r.Set;
             var f = new Facet.Field
             {
-                Owner = PrismHost.Owner(r.Owner), Page = r.Page, Group = grouped ? r.Group : null,
+                Owner = PrismHost.Owner(r.Owner), Page = r.Page, Group = group,
                 Label = r.Label, Tooltip = r.Tooltip, Kind = (Facet.FieldKind)r.Kind, Get = get, Set = set,
                 Min = r.Min, Max = r.Max, Options = r.Options,
                 ActionLabel = r.ActionLabel ?? Words.Own("Run"), Capture = r.Capture,
@@ -332,14 +326,6 @@ namespace PrismLib.UI.Toolkit
             return Tokens.Accent;
         }
 
-        /// Builds with only the row's own mod translating it (see Words).
-        private static void As(string owner, Action build)
-        {
-            var was = Words.Owner;
-            Words.Owner = owner;
-            try { build(); } finally { Words.Owner = was; }
-        }
-
         /* Rows arrive in English (PrismLib's own always do). Translated on the way in, into a copy,
            so the search matches what the player reads and the English stays searchable too. */
         private static SettingRow Localised(SettingRow r) => new SettingRow
@@ -361,7 +347,7 @@ namespace PrismLib.UI.Toolkit
             if (_surface != null) _surface.Dispose();
             if (_nav != null && Nav.Last == _nav) Nav.Last = null;
             _nav = null;
-            _surface = null; _window = null; _tabs = null; _body = null; _search = null; _status = null;
+            _surface = null; _window = null; _tabs = null; _body = null; _status = null;
         }
     }
 }

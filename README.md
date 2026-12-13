@@ -117,8 +117,11 @@ A mod describes each setting and how to read and write it; storage stays with th
 mod's previous description rather than adding to it.
 
 PrismLib also has a few settings of its own, stored in `settings.txt` beside `PrismLib.dll`
-(`PrismLib.Config`) and listed first in the settings window. Currently this is **Show FPS**, a
-frame-rate display shared by all Prism mods.
+(`PrismLib.Config`) and listed first in the settings window. Currently these are **Show FPS**, a
+frame-rate display shared by all Prism mods; **Animation duration (ms)**, the length of a standard
+transition in every Facet-built Prism window (0-400, default 120; 0 turns animation off); and
+**Smooth scrolling** (`scroll.smooth`, default on), which makes those windows glide to where the mouse
+wheel sends them instead of jumping.
 
 ## PrismLib.UI
 
@@ -132,7 +135,7 @@ into it do not need the `Available` check. `lib/update-prismlib.sh` fetches both
 mod's build.
 
 `PrismLib.UI.dll` is built on Facet, a game-agnostic UI engine (its own repo). It depends on
-`Facet.0.1.dll`, which ships beside it in each mod folder (and is fetched into `lib/` with the
+`Facet.0.2.dll`, which ships beside it in each mod folder (and is fetched into `lib/` with the
 other assemblies once a release carries it).
 
 It contains:
@@ -154,6 +157,107 @@ It contains:
   weight is not named "Regular", which otherwise fail to load on the Steam Linux runtime.
 - **Update toast** — `Toast` and `ToastStack`, below.
 
+### The suite shell
+
+`SuiteShell` is the Prism suite's menu: one Facet `SettingsWindow` whose rail holds three ruled groups
+of categories, whose categories open a page or a tab row of pages, with search in the title bar, three
+sidebar modes, the last page remembered, Escape, and a round trip to a layout editor ("Edit layout").
+A mod drives it through a `SuiteAdapter` subclass.
+
+- **The shell owns the frame:** the window, rail, tab rows, search box, sidebar modes, stored state,
+  Escape and the layout round trip. It dresses the adapter host's theme with `Suite.Wear` once, when
+  constructed.
+- **The adapter owns the content:** its Facet host, `Categories()` (asked at build and on every
+  `Open`; a category added or removed later joins the same `Nav`), `BuildPage`, search rows, the
+  logo, scale, opacity, input blocking, and the hooks around Edit layout (`OnLeaving`,
+  `OpenLayoutEditor`, `LayoutEditorShowing`, `ReturnFromLayout`, `OnReturning`).
+  `EditLayout(open, showing)` makes the same trip for another editor. The window comes back only if
+  it was showing when the trip began. A page whose `Visible` is false is off its tab row and no `Go`
+  target; a category with no visible page is off the rail. A category without tabs is its first
+  visible page: that page builds, and a search hit on the category reaches it. A `Visible` that
+  throws is logged and counts as false, on the rail and in the tab row alike.
+- **Words:** every shell label is a stable id with an English fallback, passed through
+  `SuiteAdapter.Key(id, english)` and translated by the mod's own host. They never go through
+  PrismLib.UI's `Words`; these words are the mod's.
+- **Store keys** (through the host's `Read`/`Write`): `menu.page` (the last page), `menu.sidebar`
+  (`1` always shown, `2` icons only, absent: can be folded), `menu.compact` (`1` while folded by the
+  rail's button) and Facet's `window.<WindowId>`. A shell built ahead and never shown stores no rect.
+- **`Dispose` raises no `Hidden`**, so a mod shutting down with its menu open brings nothing back
+  behind it. Every other hide does, including the one Edit layout starts (`WaitingForLayout` is
+  already true then).
+- An adapter member the shell reads from `Tick` or Escape (`LayoutEditorShowing`, `KeepEscape`,
+  `ReturnFromLayout`, `OnReturning`) may throw: it is logged once through the host and the shell
+  carries on (the window comes back; Escape hides).
+- A host for the shell wants more than `Translate`, `Language`, `Read` and `Write`: its own accent on
+  its theme, `HostOptions.Cursor`, `HostOptions.WheelSpeed` and `HostOptions.Log`, or the window
+  falls back to Facet's defaults for them.
+- **Loading:** a mod reaches `SuiteShell` only past a NoInlining probe of the type, and a mod class
+  deriving from `SuiteAdapter` loads only past it: an older PrismLib.UI may be the one loaded. A
+  member added to `SuiteAdapter` or `SuiteShell` after their first release needs its own probe.
+
+- **Pages** build with the shell's frames: `Header` (a stub or classic page, `menu-header`),
+  `FeatureFrame` (header and cards, with a preview in a right column that stacks below 760),
+  `ClassicCard` (the "still in the classic menu" card, `menu-classic`, plus `menu-classic-layout`) and
+  `LayoutRow` (shown while `CanEditLayout`). The classic-menu round trip is the mod's: its `open`
+  hides the shell and brings it back when the classic panel closes.
+- **The Settings page** uses `SettingsCard` (`menu-settings-<title>`) and the shared rows
+  `SidebarRow`, `SmoothRow`, `PrismLinkRow`, `ScrollSpeedRow` (20–300 px; only typed values clamp)
+  and `ClassicMenuRow`, each row's Id being the adapter's key for its word. Cards go in this order:
+  1. Menu: hotkey, show at startup, block input;
+  2. Appearance: accent, scale, opacity, Sidebar;
+  3. Animation: Smooth Scrolling and the Prism link (Animation duration);
+  4. Behaviour: scroll speed;
+  5. Language;
+  6. Maintenance;
+  7. Experimental and the classic-menu link;
+  8. Credits.
+- **`ScaleRow`** is the menu's size slider: it only picks a size, and an "Apply" button beside it (`scale-apply`, the
+  adapter's key `suite.apply`) writes it and resizes the window.
+- **`Master`** (with `MasterLabel`) pins the mod's on/off switch under the rail,
+  `menu-master`; with a `MasterIcon` it is instead a power button pinned under the rail, red
+  while off. It is no undo step. **`ApplyLook()`** re-reads scale, opacity and input
+  blocking: call it when one of them changes.
+
+- **The title bar** shows `HeaderLogo` (the mod's mark without a background; `Logo` when not
+  overridden), the title and `Version` (as returned, none when null). `Size` is the window's first size,
+  before the suite's scale. `SidebarButton` false removes
+  the button that folds the rail, and the rail then always stays open.
+
+- **The hub** (`SuiteHub`, over a shell) is the small window a mod's hotkey opens: the adapter's
+  `HubButtons()` (`hub-<Id>`, each shown while its `Visible`, with its `Icon` before the label), then
+  `hub-settings`, under the menu's own header (mark, title, `Version`, Close as `hub-close`) and at its
+  `Scale`, with `HotkeyText` named in the footer (`suite.hub.hint`, formatted in the host's language and
+  again on every relabel). A button's click hides the hub and runs it; with `Showing`, the hub comes
+  back once what it opened closes (call `hub.Tick()` each frame). Settings grows the window into
+  the shell's (`SuiteMotion.Morph`), and the shell's next close shrinks it back to the hub, once; Edit layout stepping the menu aside is no close.
+  `Toggle()` is the hotkey: it closes the hub and the menu however the menu was opened, ending any
+  trip, and shows the hub only when neither was showing. While an editor is up (a hub button's
+  `Showing`, or Edit layout stepping the menu aside) it only ends the trip: nothing comes back when
+  the editor closes, and the next press shows the hub. Escape and Close hide it; `Dispose` brings
+  nothing back. A hub left centred stays centred when its size changes (a button shown or hidden, a
+  label that wraps); one the player moved keeps its place. Quartz builds no `SuiteHub`: its classic reposition screen stays its hub.
+
+**For mods.** How a mod plugs in, with no shell change:
+- **The door.** One NoInlining probe touches `typeof(SuiteShell)` inside a try, caches the answer and
+  logs one line when it fails ("PrismLib.UI has no suite shell": an older copy another mod loaded
+  first). Everything else is gated on it. The adapter (`class MyModSuite : SuiteAdapter`) is the
+  only class of the mod that derives from, or has a field or signature naming, a shell type, and it
+  is constructed only inside a NoInlining build helper reached after the probe. The rest of the mod
+  holds the shell as `object` and calls NoInlining helpers whose signatures name only Facet and BCL
+  types; a facade member checks the handle for null itself and then calls the helper, because a
+  NoInlining method that names `SuiteShell` is compiled whole, null check and all, before it runs.
+  Without the shell the mod keeps its own older menu.
+- **The probe.** `tools/check-bridge.sh` with an older `PrismLib.UI.dll` copied beside the mod's DLL
+  JIT-compiles the facade and gate methods you list against a copy that has no shell; each must
+  print `ok`. Run it again whenever a facade member is added.
+- **`Dispose`** the shell (and a `SuiteHub` over it) when the mod shuts down or its master switch
+  goes off. It raises no `Hidden`, so nothing the mod hangs on a close (its hub, a classic menu)
+  reopens behind it. Build a new shell when the mod comes back.
+- A release of a mod that uses the shell needs a PrismLib release carrying it first, with PrismLib.UI's
+  assembly version raised, so the bootstrap replaces older copies beside other mods.
+
+`tools/LayoutProbe` drives it through a generic `DemoSuite` (the `shell:`, `pages:` and `hub:` checks).
+
 ### Update toast
 
 ```csharp
@@ -163,7 +267,7 @@ _toast.Set(new ToastContent {                // null hides the card; call every 
     Key = "avail:" + tag,                    // dismissing one key does not suppress another
     Title = "Update available: " + tag,
     Hint = "Click to update",
-    AutoHide = true,
+    AutoHide = true,                         // closes after 5 seconds; leave off while work is in flight
     OnClick = () => UpdateService.Install(),
 });
 _toast.Tick();

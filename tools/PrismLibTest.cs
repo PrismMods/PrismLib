@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using PrismLib;
 using PrismLib.UI.Toolkit;
 
@@ -23,6 +26,16 @@ static class PrismLibTest
         var a = Prism.Register("Sapphire", new Version(1, 0, 0));
         var b = Prism.Register("Topaz", new Version(2, 3, 0));
 
+        Console.WriteLine("restart under Celestine");
+        string why;
+        Check(!LoaderRestart.Try(new[] { typeof(string).Assembly }, out why), "another loader, or a Celestine without the entry point: PrismLib restarts itself");
+        var celestine = new[] { typeof(string).Assembly, typeof(PrismLibTest).Assembly };
+        Check(LoaderRestart.Try(celestine, out why) && why == null && Celestine.GameRestart.Calls == 1, "Celestine restarts the game, called once");
+        Celestine.GameRestart.Error = "no launcher";
+        Check(LoaderRestart.Try(celestine, out why) && why == "no launcher", "its reason comes back, and Steam isn't tried instead");
+        Celestine.GameRestart.Throw = true;
+        Check(LoaderRestart.Try(celestine, out why) && why == "broken", "a throw is a reason too");
+
         Console.WriteLine("registry");
         Check(ReferenceEquals(a, Prism.Register("Sapphire", new Version(9, 9, 9))), "re-registering returns the same handle");
         Version v;
@@ -45,6 +58,81 @@ static class PrismLibTest
         found = false;
         foreach (var kv in Settings.Search("restart")) if (kv.Value.Id == Prism.RestartKey) found = kv.Key == "PrismLib" && Convert.ToInt32(kv.Value.Get()) == 0;
         Check(found, "the restart choice is PrismLib's and defaults to Ask");
+
+        Console.WriteLine("animation duration");
+        string wasAnim = Config.Get(Prism.AnimKey);
+        string[] animIn = { "", "200", "-50", "100000", "fast", "120.5", "99999999999", "-99999999999" };
+        int[] animWant = { 120, 200, 0, 400, 120, 120, 400, 0 };
+        for (int i = 0; i < animIn.Length; i++) { Config.Set(Prism.AnimKey, animIn[i]); Check(Prism.AnimDuration == animWant[i], "anim.duration '" + animIn[i] + "' reads " + animWant[i]); }
+        var order = new List<string>(); SettingEntry anim = null;
+        foreach (var kv in Settings.Search("")) { order.Add(kv.Value.Id); if (kv.Value.Id == Prism.AnimKey && kv.Key == "PrismLib") anim = kv.Value; }
+        Check(anim != null && anim.Kind == SettingKind.Int && anim.Min == 0 && anim.Max == 400, "the animation setting is PrismLib's Int, 0-400");
+        Check(anim != null && anim.Group == "Animation", "it sits in the Animation group");
+        Check(order.IndexOf(Prism.FpsKey) < order.IndexOf(Prism.AnimKey) && order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.RestartKey), "it comes after fps.show and before update.restart");
+        found = false;
+        foreach (var kv in Settings.Search("animation")) if (kv.Value.Id == Prism.AnimKey) found = true;
+        Check(found, "searching 'animation' finds it");
+        anim.Set(9999); Check(Config.Get(Prism.AnimKey) == "400", "setting 9999 stores 400");
+        anim.Set(250); Check(Prism.AnimDuration == 250, "setting 250 reads 250");
+        bool threw = false;
+        try { anim.Set(1e30); anim.Set(-1e30); anim.Set(long.MaxValue); } catch (Exception) { threw = true; }
+        Check(!threw, "setting a huge number does not throw");
+        anim.Set(1e30); Check(Config.Get(Prism.AnimKey) == "400", "setting 1e30 stores 400");
+        anim.Set(-1e30); Check(Config.Get(Prism.AnimKey) == "0", "setting -1e30 stores 0");
+        Config.Set(Prism.AnimKey, "120");
+        for (int i = 0; i < 1000; i++) { int w = Prism.AnimDuration; }
+        long mem0 = GC.GetTotalMemory(false);
+        int sink = 0;
+        for (int i = 0; i < 300000; i++) sink += Prism.AnimDuration;
+        long grew = GC.GetTotalMemory(false) - mem0;
+        Check(sink == 120 * 300000 && grew < 4096, "reading AnimDuration allocates nothing (" + grew + " bytes over 300000 reads)");
+        Words.Language = () => "ko";
+        Check(Words.Own(anim.Tooltip) == "모든 Prism 창의 기본 전환 길이입니다. 0이면 애니메이션이 꺼집니다.", "the animation tooltip has its Korean string");
+        Check(Words.Own("Animation") == "애니메이션", "the Animation group has its Korean name");
+        Words.Language = null;
+        Config.Set(Prism.AnimKey, wasAnim ?? "120");
+
+        Console.WriteLine("smooth scrolling");
+        // Config has no way to remove a key, so "missing" drops it from Config's cache; the file is put back after.
+        string cfg = Config.FilePath, wasSmooth = Config.Get(Prism.SmoothKey);
+        byte[] wasCfg = cfg != null && File.Exists(cfg) ? File.ReadAllBytes(cfg) : null;
+        var cache = typeof(Config).GetField("_values", BindingFlags.NonPublic | BindingFlags.Static);
+        string[] smoothIn = { null, "", "1", "0", "true", "False", "garbage", " 0 " };
+        bool[] smoothWant = { true, true, true, false, true, false, true, false };
+        for (int i = 0; i < smoothIn.Length; i++)
+        {
+            if (smoothIn[i] == null) ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.SmoothKey);
+            else Config.Set(Prism.SmoothKey, smoothIn[i]);
+            Check(Prism.SmoothScroll == smoothWant[i], "scroll.smooth " + (smoothIn[i] == null ? "missing" : "'" + smoothIn[i] + "'") + " reads " + (smoothWant[i] ? "on" : "off"));
+        }
+        SettingEntry smooth = null; var groups = new List<string>(); order.Clear();
+        foreach (var kv in Settings.Search(""))
+        {
+            order.Add(kv.Value.Id);
+            if (kv.Key == "PrismLib") groups.Add(kv.Value.Group);
+            if (kv.Value.Id == Prism.SmoothKey && kv.Key == "PrismLib") smooth = kv.Value;
+        }
+        Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "PrismLib" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page PrismLib in group Animation");
+        Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
+        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates", "PrismLib's page reads Display, Animation, Updates");
+        foreach (var q in new[] { "smooth", "scroll" })
+        {
+            found = false;
+            foreach (var kv in Settings.Search(q)) if (kv.Value.Id == Prism.SmoothKey) found = true;
+            Check(found, "searching '" + q + "' finds it");
+        }
+        if (smooth != null) smooth.Set(false);
+        Check(smooth != null && Config.Get(Prism.SmoothKey) == "0" && !(bool)smooth.Get(), "Set(false) stores \"0\" and reads off");
+        if (smooth != null) smooth.Set(true);
+        Check(smooth != null && Config.Get(Prism.SmoothKey) == "1" && (bool)smooth.Get(), "Set(true) stores \"1\" and reads on");
+        Words.Language = () => "ko";
+        Check(smooth != null && Words.Own(smooth.Label) == "부드러운 스크롤", "the smooth scrolling label has its Korean string");
+        Check(smooth != null && Words.Own(smooth.Tooltip) == "마우스 휠로 스크롤할 때 모든 Prism 창에서 바로 건너뛰지 않고 부드럽게 움직입니다.", "...and its tooltip");
+        Check(smooth != null && Words.Own(smooth.Group) == "애니메이션", "...and its group");
+        Words.Language = null;
+        if (wasCfg != null) File.WriteAllBytes(cfg, wasCfg); else if (cfg != null) File.Delete(cfg);
+        cache.SetValue(null, null);   // reloads from the file on the next read
+        Check(Config.Get(Prism.SmoothKey) == wasSmooth, "the config is put back as it was, a missing key still missing");
 
         Console.WriteLine("claims");
         string denied = null;
@@ -172,17 +260,17 @@ static class PrismLibTest
             new SettingEntry { Id = "ui.scale", Kind = SettingKind.Float, Label = "UI scale", Get = () => 1.0 },
         });
         Check(Count(Settings.Of("Sapphire")) == 2, "an entry without a getter is dropped");
-        Check(Count(Settings.Search(null)) == 5, "an empty query returns everything from every mod (and PrismLib's own)");
+        Check(Count(Settings.Search(null)) == 7, "an empty query returns everything from every mod (and PrismLib's own)");
         var hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("bpm"));
         Check(hits.Count == 1 && hits[0].Key == "Sapphire", "search finds one setting and names its owner");
         Check(Count(Settings.Search("tempo")) == 1, "a keyword matches when the label does not");
-        Check(Count(Settings.Search("sc")) == 1, "search spans mods");
+        Check(Count(Settings.Search("scale")) == 1, "search spans mods");
         hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("editor"));
         Check(hits.Count == 2 && hits[0].Value.Id == "editor.effectiveBpm", "an id hit outranks a group hit");
         hits[0].Value.Set(true);
         Check(stored && (bool)hits[0].Value.Get(), "Get/Set round-trip through the owning mod");
         a.DescribeSettings(new SettingEntry[0]);
-        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 3, "re-describing replaces only that mod's entries");
+        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 5, "re-describing replaces only that mod's entries");
 
         Console.WriteLine("guards");
         Check(Guards.Major("2.9.8") == 2 && Guards.Major("3.4.0") == 3 && Guards.Major("10.1") == 10, "Major reads the leading integer");
@@ -222,6 +310,12 @@ static class PrismLibTest
         Check(empty, "Unregister removes the owner's targets");
         int opens = 0; Layout.OpenRequested += () => opens++; Layout.RequestOpen();
         Check(opens == 1, "RequestOpen raises OpenRequested");
+        string seenOwner = "unset"; Action look = () => seenOwner = Layout.RequestedOwner; Layout.OpenRequested += look;
+        Layout.RequestOpen("Sapphire");
+        Check(seenOwner == "Sapphire", "a request names the owner the host reads while it is raised");
+        Layout.RequestOpen();
+        Check(seenOwner == null, "a request naming no owner reads as null (All)");
+        Layout.OpenRequested -= look;
         var lc = a.ClaimState(StateKey.LayoutEditor, "editor");
         Check(lc != null && b.ClaimState(StateKey.LayoutEditor, "editor") == null, "LayoutEditor is an ordinary first-come claim");
         lc.Release();
@@ -257,17 +351,97 @@ static class PrismLibTest
         Check(Words.T("Position") == "TEST-위치", "a row is translated by its own mod's table");
         Words.Owner = "PrismLib";
         Check(Words.T("Show FPS") == "FPS 표시", "PrismLib's own rows use its table");
+        Check(Words.T("Animation duration (ms)") == "애니메이션 길이 (ms)", "the animation label translates");
         Words.Owner = null;
         Words.Language = null;
         Check(Words.Own("Undo") == "Undo", "in English PrismLib's words stay English");
+
+        Console.WriteLine("suite shell");
+        Func<string, bool> has = k => k == "things.beta";
+        Check(SuiteModel.LastPage("things.beta", has, "start.home") == "things.beta", "a known page reopens");
+        Check(SuiteModel.LastPage("gone.page", has, "start.home") == "start.home" && SuiteModel.LastPage(null, has, "start.home") == "start.home"
+              && SuiteModel.LastPage("", has, "start.home") == "start.home", "gone, unset or empty: home");
+        var tabs = new List<KeyValuePair<string, string>> { Kv("things.alpha", "alpha"), Kv("things.off", "beta") };
+        Check(SuiteModel.TabIndex(tabs, "things.beta", "beta") == 1, "a stub takes its feature's tab");
+        Check(SuiteModel.TabIndex(tabs, "things.alpha", null) == 0 && SuiteModel.TabIndex(tabs, "x", null) == -1, "by key, else Facet's memory");
+        Check(SuiteModel.TabIndex(tabs, "things.off", "alpha") == 1, "a key match beats an earlier feature match");
+        var shared = new List<KeyValuePair<string, string>> { Kv("a.one", "kv"), Kv("a.two", "kv") };
+        Check(SuiteModel.TabIndex(shared, "x", "kv") == 0, "pages sharing a feature: the first");
+        Check(SuiteModel.ParseSidebar("1") == 1 && SuiteModel.ParseSidebar("2") == 2 && SuiteModel.ParseSidebar(null) == 0
+              && SuiteModel.ParseSidebar("0") == 0 && SuiteModel.ParseSidebar("x") == 0, "sidebar modes parse, anything else is 0");
+        Check(SuiteModel.FormatSidebar(0) == null && SuiteModel.FormatSidebar(1) == "1" && SuiteModel.FormatSidebar(2) == "2"
+              && SuiteModel.FormatSidebar(7) == null, "mode 0 and junk remove the key");
+        Check(SuiteModel.Compact(2, null) && SuiteModel.Compact(0, "1") && !SuiteModel.Compact(0, null) && !SuiteModel.Compact(1, "1"),
+              "icons only always, foldable when stored, never when always shown");
+        int f = 0; bool seen = false;
+        Check(SuiteModel.StepLayout(ref f, ref seen, true) == LayoutReturn.Wait && seen, "the editor showing: wait");
+        Check(SuiteModel.StepLayout(ref f, ref seen, false) == LayoutReturn.Back, "and gone: back");
+        f = 0; seen = false; int waits = 0; LayoutReturn r;
+        while ((r = SuiteModel.StepLayout(ref f, ref seen, false)) == LayoutReturn.Wait) waits++;
+        Check(waits == 119 && r == LayoutReturn.BackLate, "never shown: back late on the 120th frame");
+
+        KeyLayout();
+
+        Console.WriteLine("problem report");
+        {
+            const string home = "/Users/kim", user = "kim";
+            Check(ProblemReport.Redact("/Users/kim/Library/x kim said; kimchi /Users/kimberly", home, user)
+                  == "~/Library/x <user> said; kimchi /Users/kimberly", "home and name go, longer words stay");
+            Check(ProblemReport.Redact("userdata/12345/7 id 76561198012345678 n 176561198012345678", home, user)
+                  == "userdata/<steamid>/7 id <steamid> n 176561198012345678", "Steam IDs go, a longer number stays");
+            Check(ProblemReport.Redact("C:\\Users\\KIM\\a", "C:\\Users\\kim", "kim") == "~\\a", "a Windows home, any case");
+            var gz = ProblemReport.Pack(new Dictionary<string, object> { { "mod", "Topaz 1.4.0" }, { "note", "from /Users/kim \"hi\"\n" },
+                                                                         { "game", new Dictionary<string, string> { { "version", "3.4.0" } } } },
+                                        new Dictionary<string, string> { { "TopazLog.txt", "at /Users/kim/x" } }, home, user);
+            string json;
+            using (var z = new System.IO.Compression.GZipStream(new MemoryStream(gz), System.IO.Compression.CompressionMode.Decompress))
+            using (var rd = new StreamReader(z)) json = rd.ReadToEnd();
+            Check(json == "{\"meta\":{\"mod\":\"Topaz 1.4.0\",\"note\":\"from ~ \\\"hi\\\"\\n\",\"game\":{\"version\":\"3.4.0\"}},\"logs\":{\"TopazLog.txt\":\"at ~/x\"}}",
+                  "packs redacted JSON: " + json);
+            var big = new string('x', 12 * 1024 * 1024);
+            var rnd = new Random(1); var noise = new System.Text.StringBuilder();
+            for (int i = 0; i < 8 * 1024 * 1024; i++) noise.Append((char)rnd.Next(33, 126));
+            Check(ProblemReport.Pack(new Dictionary<string, object> { { "mod", "T" } }, new Dictionary<string, string> { { "a", noise.ToString() }, { "b", big } }, home, user).Length
+                  <= ProblemReport.MaxBytes, "a log too big to send keeps only its end");
+            Check(ProblemReport.IdOf("{\"id\": \"ab2cd7ef\"}") == "ab2cd7ef" && ProblemReport.IdOf("{}") == null, "reads the report ID");
+            var log = Path.GetTempFileName();
+            File.WriteAllText(log, "1\r\n2\n3\n4");
+            Check(ProblemReport.Tail(log, 2) == "3\n4" && ProblemReport.Tail(log + "-none", 2) == null, "a log's last lines, none for no file");
+            File.Delete(log);
+        }
 
         Console.WriteLine(_fail == 0 ? "ALL PASS" : _fail + " FAILED");
         return _fail == 0 ? 0 : 1;
     }
 
+    static void KeyLayout()
+    {
+        Console.WriteLine("key layout");
+        var ids = KeyLayoutText.Ids;
+        Check(ids.Count == ids.Distinct().Count(), "key layout ids are unique");
+        Check(ids.All(i => KeyLayoutText.English(i) != i && KeyLayoutText.English(i).All(c => c < 128)), "every id has an ASCII English fallback");
+        Check(KeyLayoutText.English("kle.nope") == "kle.nope", "an unknown id falls back to itself");
+        var b = new[] { Box(10, 0, 20, 20), Box(40, 5, 10, 30), Box(0, 50, 60, 10) };
+        Check(KeyLayoutMath.Align(b, KeyLayoutMath.Edge.Left).All(x => x.X == 0f), "align left meets the leftmost edge");
+        Check(KeyLayoutMath.Align(b, KeyLayoutMath.Edge.Right).All(x => x.X + x.W == 60f), "align right meets the rightmost edge");
+        Check(KeyLayoutMath.Align(b, KeyLayoutMath.Edge.Top).All(x => x.Y == 0f), "align top meets the highest edge");
+        Check(KeyLayoutMath.Align(b, KeyLayoutMath.Edge.Bottom).All(x => x.Y + x.H == 60f), "align bottom meets the lowest edge");
+        var row = new[] { Box(0, 0, 10, 10), Box(100, 0, 10, 10), Box(13, 0, 10, 10), Box(30, 0, 20, 10) };
+        var s = KeyLayoutMath.Spread(row, true);
+        Check(s[0].X == 0f && s[1].X == 100f, "spread keeps the outermost two");
+        Check(Math.Abs((s[2].X - 10f) - (s[3].X - (s[2].X + 10f))) < 0.001f && Math.Abs((s[3].X - s[2].X - 10f) - (100f - s[3].X - 20f)) < 0.001f, "spread makes equal gaps");
+        Check(KeyLayoutMath.Spread(row.Take(2).ToArray(), true)[1].X == 100f, "spread leaves two boxes alone");
+        var keys = new[] { Box(50, 2, 20, 20), Box(0, 0, 20, 20), Box(0, 30, 20, 20), Box(25, -3, 20, 20) };
+        Check(KeyLayoutMath.ReadingOrder(keys).SequenceEqual(new[] { 1, 3, 0, 2 }), "reading order goes by rows, then left to right");
+    }
+
+    static KeyLayoutMath.Box Box(float x, float y, float w, float h) { return new KeyLayoutMath.Box(x, y, w, h); }
+
     static int Count<T>(IEnumerable<T> e) { int n = 0; foreach (var _ in e) n++; return n; }
 
     static string First(List<string> l) { return l.Count > 0 ? l[0] : null; }
+
+    static KeyValuePair<string, string> Kv(string k, string v) { return new KeyValuePair<string, string>(k, v); }
 
     // Label, section, page, tooltip — the shape of a Quartz settings row.
     static readonly string[][] Rows =
@@ -304,5 +478,17 @@ static class PrismLibTest
         var outp = new List<string>();
         foreach (var h in hits) outp.Add(Rows[h.Value][0]);
         return outp;
+    }
+}
+
+// Stands in for the loader's public entry point, under its real name.
+namespace Celestine
+{
+    public static class GameRestart
+    {
+        public static int Calls;
+        public static string Error;
+        public static bool Throw;
+        public static string Now() { Calls++; if (Throw) throw new Exception("broken"); return Error; }
     }
 }

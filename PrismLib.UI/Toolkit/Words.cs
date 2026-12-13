@@ -62,6 +62,14 @@ namespace PrismLib.UI.Toolkit
             catch (FormatException) { return string.Format(englishFormat, args); }
         }
 
+        /// Builds with only `owner`'s table translating (see above).
+        internal static void As(string owner, Action build)
+        {
+            var was = Owner;
+            Owner = owner;
+            try { build(); } finally { Owner = was; }
+        }
+
         /// PrismLib's own words, from its own table only.
         internal static string Own(string english)
         {
@@ -100,6 +108,18 @@ namespace PrismLib.UI.Toolkit
             { "Prism · Settings", "Prism · 설정" },
             { "Prism · Debug", "Prism · 디버그" },
             { "Settings", "설정" },
+            { "Report", "문제 보고" },
+            { "Report a problem", "문제 보고" },
+            { "Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first.", "이 모드의 로그, 게임 로그와 로더 로그를 개발자에게 보냅니다. 홈 폴더, 사용자 이름과 Steam ID는 먼저 제거됩니다." },
+            { "What went wrong?", "어떤 문제가 발생했나요?" },
+            { "Discord name (optional, for a reply)", "Discord 이름 (선택 사항, 답변용)" },
+            { "Send", "보내기" },
+            { "Sending…", "보내는 중…" },
+            { "Report sent. Your report ID is {0} (copied).", "보고서를 보냈습니다. 보고서 ID: {0} (복사됨)" },
+            { "Could not reach the report server. Check your internet connection.", "보고 서버에 연결할 수 없습니다. 인터넷 연결을 확인하세요." },
+            { "Too many reports have been sent. Wait a minute and try again.", "보고서를 너무 많이 보냈습니다. 1분 후 다시 시도하세요." },
+            { "The report exceeds the 5 MB size limit.", "보고서가 최대 크기(5 MB)를 초과합니다." },
+            { "The report server rejected the report.", "보고 서버가 보고서를 거부했습니다." },
             { "General", "일반" },
             { "Search settings…", "설정 검색…" },
             { "Nothing matches.", "일치하는 항목이 없습니다." },
@@ -127,7 +147,7 @@ namespace PrismLib.UI.Toolkit
             { "Add stop", "스톱 추가" },
             { "Remove stop", "스톱 제거" },
             { "Restart to finish updating", "재시작하면 업데이트가 끝납니다" },
-            { "{0} updated. Restart the game now to load the new version?", "{0} 업데이트를 설치했습니다. 새 버전을 불러오도록 지금 게임을 다시 시작할까요?" },
+            { "{0} updated. Restart the game to load the new version.", "{0} 업데이트를 설치했습니다. 게임을 다시 시작하면 새 버전을 불러옵니다." },
             { " and ", ", " },
             { "Remember my choice", "선택 기억하기" },
             { "Change it later in Prism · Settings", "나중에 Prism · 설정에서 바꿀 수 있습니다" },
@@ -135,8 +155,13 @@ namespace PrismLib.UI.Toolkit
             { "Restart now", "지금 다시 시작" },
             // PrismLib's own settings (Prism.DescribeOwnSettings), shown in Prism · Settings.
             { "Show FPS", "FPS 표시" },
+            { "Animation duration (ms)", "애니메이션 길이 (ms)" },
+            { "Length of a standard transition in every Prism window. 0 turns animation off.", "모든 Prism 창의 기본 전환 길이입니다. 0이면 애니메이션이 꺼집니다." },
             { "Frame rate in the bottom-right corner, for every Prism mod", "오른쪽 아래에 프레임 레이트를 표시합니다 (모든 Prism 모드 공통)" },
             { "Display", "표시" },
+            { "Animation", "애니메이션" },
+            { "Smooth scrolling", "부드러운 스크롤" },
+            { "Glide to where the mouse wheel sends you instead of jumping, in every Prism window.", "마우스 휠로 스크롤할 때 모든 Prism 창에서 바로 건너뛰지 않고 부드럽게 움직입니다." },
             { "After a mod update", "모드 업데이트 후" },
             { "What to do once a Prism mod has installed an update", "Prism 모드가 업데이트를 설치한 뒤 할 일" },
             { "Updates", "업데이트" },

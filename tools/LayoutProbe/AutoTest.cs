@@ -10,12 +10,13 @@ using UnityEngine.UIElements;
 
 namespace LayoutProbe
 {
-    sealed class AutoTest : MonoBehaviour
+    sealed partial class AutoTest : MonoBehaviour
     {
         internal static LayoutEditor Editor;
         internal static Box A, B, C;
         internal static Action<bool> SetEmpty;
         internal static bool CThrows, CNull, OnlyA;
+        internal static string BOwner;
         int _pass, _fail;
         bool _closed;
 
@@ -71,12 +72,30 @@ namespace LayoutProbe
 
         static Vector2 Ctr(Box b) => new Vector2(b.Cx, b.Cy);
 
+        // The shared settings rows' key capture: armed with no Prism window open it must not wait for the
+        // next key, or a capture whose window closed under it binds whatever the player presses next.
+        void CaptureChecks(bool windowOpen)
+        {
+            int released = 0;
+            PrismLib.Bootstrap.PrismSettingRows.Release = () => released++;
+            PrismLib.Bootstrap.PrismSettingRows.Capturer(() => "A", _ => { })(_ => { });
+            bool armed = PrismLib.Bootstrap.PrismSettingRows.Capturing;
+            PrismLib.Bootstrap.PrismSettingRows.Tick();
+            bool still = PrismLib.Bootstrap.PrismSettingRows.Capturing;
+            string detail = "armed " + armed + ", after tick " + still + ", released " + released + ", window open " + Ui.AnyWindowOpen;
+            if (windowOpen) Check(Ui.AnyWindowOpen && armed && still && released == 0, "a key capture with its window open waits for a key", detail);
+            else Check(!Ui.AnyWindowOpen && armed && !still && released == 1, "a key capture whose window closed is cancelled on the next tick", detail);
+            PrismLib.Bootstrap.PrismSettingRows.Cancel();
+            PrismLib.Bootstrap.PrismSettingRows.Release = null;
+        }
+
 
         IEnumerator Start()
         {
             for (int i = 0; i < 30; i++) yield return null;
             float W = Screen.width, H = Screen.height;
             Main.Log("AUTOTEST start screen " + W + "x" + H);
+            CaptureChecks(false);
             yield return Perf.Run((ok, what, detail) => Check(ok, what, detail));
 
             // Open
@@ -84,6 +103,7 @@ namespace LayoutProbe
             Editor.Visible = true;
             for (int i = 0; i < 5; i++) yield return null;
             Check(Editor.Visible && Root != null && K() > 0f, "editor opens with a laid-out panel", "k=" + K());
+            CaptureChecks(true);
 
             // Select without moving
             A.Cx = W * 0.3f; A.Cy = H * 0.62f; B.Cx = W * 0.7f; B.Cy = H * 0.62f;
@@ -93,6 +113,7 @@ namespace LayoutProbe
             var fx = Root.Q<TextField>("layout-x");
             Check(fx != null && Near(float.Parse(fx.value, System.Globalization.CultureInfo.InvariantCulture), A.Cx), "first click selects A (inspector shows its X)", fx == null ? "no field" : fx.value);
             Check(Ctr(A) == a0, "the selecting click does not move it");
+            yield return SuiteChrome();
 
             // Drag the selected box
             yield return Drag(a0, a0 + new Vector2(90, -55));
@@ -333,7 +354,8 @@ namespace LayoutProbe
             for (int i = 0; i < 5; i++) yield return null;
             Check(Ui.AnyWindowOpen && Facet.Input.AnyWindowOpen, "Facet counts the open editor as a window, as Ui does",
                   "Ui " + Ui.AnyWindowOpen + ", Facet " + Facet.Input.AnyWindowOpen);
-            Check(Root != null && Facet.Host.For(Root).Name == "PrismLib", "the editor is a Facet surface of the PrismLib host",
+            // PrismLib's own-words host (PrismHost.Owner("PrismLib")), so a relabel translates in PrismLib's table alone.
+            Check(Root != null && Facet.Host.For(Root).Name == "PrismLib/PrismLib", "the editor is a Facet surface of the PrismLib host",
                   Root == null ? "no root" : Facet.Host.For(Root).Name);
 
             // An Escape answered by Facet alone (a Facet-native host's poll) still closes the editor properly
@@ -368,26 +390,39 @@ namespace LayoutProbe
             // Sapphire's PushTokens), which re-themes this one too a frame or two later.
             var spDoc = FindObjectsByType<UIDocument>(FindObjectsSortMode.None).FirstOrDefault(d => d.gameObject.name == "ProbeAccentPanel");
             var bar = spDoc?.rootVisualElement.Children().FirstOrDefault()?.Children().FirstOrDefault();
-            var undoBtn = bar?.Query<Button>().ToList().FirstOrDefault(b => b.text == "↶");
+            // A plain button of the bar's own (DebugPanel's Refresh is one): undo and redo are bare window controls with no selected fill.
+            var barBtn = bar == null ? null : Ui.Btn("Probe", null, bar);
             Check(bar != null && Facet.Theme.For(bar)[Facet.Role.Accent] == red, "the title bar of a window built after Tokens.Accent = red wears red",
                   bar == null ? "no title bar" : Facet.Theme.For(bar)[Facet.Role.Accent].ToString());
-            if (undoBtn != null) Ui.Highlight(undoBtn, true);
-            Check(undoBtn != null && undoBtn.style.backgroundColor.value == red, "a highlighted title-bar button draws in that red",
-                  undoBtn == null ? "no undo button" : undoBtn.style.backgroundColor.value.ToString());
+            if (barBtn != null) Ui.Highlight(barBtn, true);
+            Check(barBtn != null && barBtn.style.backgroundColor.value == red, "a highlighted title-bar button draws in that red",
+                  barBtn == null ? "no title bar" : barBtn.style.backgroundColor.value.ToString());
             sp.Dispose();
             Tokens.Accent = wasAccent;
 
-            // Every mod folder carries a Facet.0.1.dll; two loaded copies would each keep their own windows.
-            var facets = AppDomain.CurrentDomain.GetAssemblies().Where(x => x.GetName().Name == "Facet.0.1").ToList();
-            Check(facets.Count == 1, "exactly one Facet.0.1 is loaded", string.Join(" | ", facets.Select(x => x.Location).ToArray()));
+            // Every mod folder carries its Facet minor; two loaded copies of one would each keep their own
+            // windows. Quartz's Facet 0.1 page and the Gallery may load the other minor beside it.
+            string want = typeof(Ui).Assembly.GetReferencedAssemblies().First(n => n.Name.StartsWith("Facet.")).Name;
+            var loaded = AppDomain.CurrentDomain.GetAssemblies().Where(x => System.Text.RegularExpressions.Regex.IsMatch(x.GetName().Name, @"^Facet\.\d+\.\d+$")).ToList();
+            Check(want == "Facet.0.2", "PrismLib.UI stands on Facet.0.2", want);
+            Check(loaded.GroupBy(x => x.GetName().Name).All(g => g.Count() == 1) && loaded.Any(x => x.GetName().Name == want),
+                  "one copy of each loaded Facet minor, PrismLib.UI's among them",
+                  string.Join(" | ", loaded.Select(x => x.GetName().Name + "@" + x.Location).ToArray()));
             var bare = Facet.Host.Create("LayoutProbe/no-language", o => o.Language = () => null);
             Check(bare.Language == "en", "a Facet host whose language gives null reads as English", "'" + bare.Language + "'");
 
             yield return SchemaSettings();
+            yield return SuiteSkin();
+            yield return SuiteMotion();
+            yield return SuiteSmooth();
             yield return CrossOwnerWords();
             yield return NavMenu();
             yield return TopazMenu();
             yield return GradientSync();
+            yield return SuiteShellChecks();
+            yield return SuitePageChecks();
+            yield return SuiteHubChecks();
+            yield return HubLookChecks();
 
             Main.Log("AUTOTEST DONE pass=" + _pass + " fail=" + _fail);
             yield return null;
@@ -482,7 +517,7 @@ namespace LayoutProbe
             if (search != null) { search.value = "fps"; yield return null; }
             Check(search != null && shows("Show FPS") && !shows("Probe bool"), "searching 'fps' lists Show FPS and nothing else",
                   search == null ? "no search box" : labels());
-            Check(search != null && root.Query<Label>().ToList().Any(l => l.text.StartsWith("PrismLib · ")), "under an owner · page · group header");
+            Check(search != null && root.Query<Label>().ToList().Any(l => l.text.StartsWith("PRISMLIB · ")), "under an owner · page · group card header");
             // What the old matcher also found: letters in order, and punctuation as a plain substring
             if (search != null) { search.value = "efctbpm"; yield return null; }
             Check(search != null && shows("Effective BPM"), "an abbreviation ('efctbpm') finds Effective BPM", search == null ? "no search box" : labels());
@@ -501,6 +536,26 @@ namespace LayoutProbe
             Check(search != null && asked > 0 && shows("Probe int") && !shows("Probe bool") && !shows("Show FPS"),
                   "a schema panel with its own Matcher lists that matcher's hits", search == null ? "no search box" : "asked " + asked + ": " + labels());
             sp.Matcher = wasMatcher;
+
+            // A pointer click leaves no focus ring on a button; a text field keeps its focus (and caret)
+            if (search != null) { search.value = ""; yield return null; }
+            var go = root?.Q("Probe action")?.Q<Button>();
+            var probeText = root?.Q("Probe text")?.Q<TextField>();
+            Func<VisualElement, bool> holds = el => { for (var f = root?.focusController?.focusedElement as VisualElement; f != null; f = f.parent) if (f == el) return true; return false; };
+            foreach (var target in new VisualElement[] { go, probeText })
+            {
+                if (target == null) continue;
+                var at = target.worldBound.center;
+                using (var pd = PointerDownEvent.GetPooled(new Event { type = EventType.MouseDown, button = 0, clickCount = 1, mousePosition = at })) root.panel.visualTree.SendEvent(pd);
+                if (!holds(target)) target.Focus();   // as a real click would, so the check is on what the pointer-up does
+                using (var pu = PointerUpEvent.GetPooled(new Event { type = EventType.MouseUp, button = 0, clickCount = 1, mousePosition = at })) root.panel.visualTree.SendEvent(pu);
+                yield return null; yield return null;
+                if (target == go)
+                    Check(!holds(go), "focus: a clicked button keeps no focus ring", "focused " + root.focusController.focusedElement);
+                else
+                    Check(holds(probeText), "focus: a clicked text field keeps focus", "focused " + root.focusController.focusedElement);
+            }
+            if (go == null || probeText == null) Check(false, "focus: a clicked button keeps no focus ring; a clicked text field keeps focus", "no Go button or Probe text field");
 
             Words.Language = () => "ko";
             sp.Reload();
@@ -601,6 +656,10 @@ namespace LayoutProbe
             var views = root?.Query<ScrollView>().ToList();
             var rail = views != null && views.Count > 1 ? views[0] : null;
             var content = views != null && views.Count > 1 ? views[1] : null;
+            // The rail starts open at 200, so the content pane starts at 207 and the header's title block matches it
+            var titleBlock = root?.Query<Label>().ToList().FirstOrDefault(l => l.text == "Probe Menu")?.parent;
+            Check(titleBlock != null && Mathf.Abs(titleBlock.resolvedStyle.width - 207f) < 0.5f, "the header's title block lines up with the content pane from the first open",
+                  titleBlock == null ? "no title" : "width " + titleBlock.resolvedStyle.width);
             Check(facetActive, "a page builds with Facet's Nav.Active set (Widgets.SubPage reaches it)");
             Check(LabelIn(rail, "PROBE OVERLAY") != null && LabelIn(rail, "PROBE INTERFACE") != null, "both NavItem.Headings head the rail");
 

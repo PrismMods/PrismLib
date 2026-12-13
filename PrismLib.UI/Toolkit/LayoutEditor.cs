@@ -22,6 +22,8 @@ namespace PrismLib.UI.Toolkit
         private Surface _surface;
         private VisualElement _layer, _under, _frames, _chrome;   // ghost below, frames, handles above
         private Label _empty;
+        private Theme _th;                                     // the surface's scheme
+        private float _radius, _gap, _body, _small, _tagH;   // its Sizes, read once at build: Tick runs every frame
         private readonly List<Frame> _all = new List<Frame>();
         private Frame _selected;
         private bool _visible;
@@ -42,9 +44,13 @@ namespace PrismLib.UI.Toolkit
         public LayoutEditor(Func<IEnumerable<EditTarget>> source, UnityEngine.TextCore.Text.FontAsset font = null)
         {
             _source = source ?? (() => new EditTarget[0]);
-            _surface = new Surface("PrismLayoutEditor", Layer.Modal, font);
+            // PrismLib's words, whoever opens it: Quartz's table maps "Undo" to another sense.
+            _surface = new Surface("PrismLayoutEditor", Layer.Modal, font, Facet.Host.Named(PrismHost.Owner(Words.Self)));
             _surface.Hidden += OnSurfaceHidden;     // Escape hides the surface directly
-            Build();
+            _th = _surface.Theme;
+            var sz = _th.Twin.Sizes;
+            _radius = sz.Radius; _gap = sz.Gap; _body = sz.Body; _small = sz.Small; _tagH = sz.Small + 6f;
+            Words.As(Words.Self, Build);
             _surface.Visible = false;
         }
 
@@ -85,6 +91,9 @@ namespace PrismLib.UI.Toolkit
             if (_selected == null && _all.Count == 1) { _selected = _all[0]; SelectionChanged(); }
             Tick();
         }
+
+        /// Does nothing: every mod's elements can always be moved. Kept for mods built against 1.0, which set it.
+        public string Filter { get; set; }
 
         /// Call every frame from the host's update.
         public void Tick()
@@ -130,7 +139,7 @@ namespace PrismLib.UI.Toolkit
             _frames = FullLayer();
             _chrome = FullLayer();
 
-            _empty = Ui.Text("Nothing to arrange yet", _layer, Tokens.FontSize, Tokens.TextMuted);
+            _empty = Ui.Text("Nothing to arrange yet", _layer, _body, _th.TextMuted);
             _empty.pickingMode = PickingMode.Ignore;
             _empty.style.position = Position.Absolute;
             _empty.style.left = 0; _empty.style.right = 0; _empty.style.top = Length.Percent(46);
@@ -138,11 +147,11 @@ namespace PrismLib.UI.Toolkit
 
             var done = Ui.Btn("Done", () => Visible = false, _layer);
             done.name = "layout-done";   // the label is translated (Words.T), the name is not
+            // A solid accent button at a fixed spot, the top right, drawn over every frame.
             done.style.position = Position.Absolute;
-            done.style.bottom = 28; done.style.left = Length.Percent(50);
-            done.style.translate = new Translate(Length.Percent(-50), 0);
+            done.style.top = 12; done.style.right = 24;
             done.style.paddingLeft = 22; done.style.paddingRight = 22;
-            Ui.SetRadius(done, 16f);
+            Facet.Paint.Look(done, Facet.Theme.For(done).Looks.AccentButton);
 
             _layer.RegisterCallback<PointerDownEvent>(OnDown);
             _layer.RegisterCallback<PointerMoveEvent>(OnMove);
@@ -162,16 +171,19 @@ namespace PrismLib.UI.Toolkit
         private Frame NewFrame(EditTarget t)
         {
             var f = new Frame { T = t };
-            f.Box = new VisualElement { pickingMode = PickingMode.Ignore };
+            f.Box = new VisualElement { name = "layout-frame", pickingMode = PickingMode.Ignore };
             f.Box.style.position = Position.Absolute;
             Ui.SetBorderWidth(f.Box, 1f);
-            f.Tag = Ui.Text(string.IsNullOrEmpty(t.Label) ? t.Id : t.Label, null, Tokens.FontSizeSmall, Tokens.Text);
+            // The owner's own text, shown as it gave it: a key built under this surface's host would be translated again
+            // by PrismLib's table in another mod's language (Korean tags in an English Quartz).
+            f.Tag = Ui.Text("", null, _small, _th.Text);
+            f.Tag.text = string.IsNullOrEmpty(t.Label) ? t.Id : t.Label;
             f.Tag.pickingMode = PickingMode.Ignore;
             f.Tag.style.position = Position.Absolute;
-            f.Tag.style.backgroundColor = Tokens.Panel;
+            f.Tag.style.backgroundColor = _th.Panel;
             f.Tag.style.paddingLeft = 6; f.Tag.style.paddingRight = 6;
             f.Tag.style.paddingTop = 1; f.Tag.style.paddingBottom = 1;
-            Ui.SetRadius(f.Tag, Tokens.Radius);
+            Ui.SetRadius(f.Tag, _radius);
             _frames.Add(f.Box);
             _frames.Add(f.Tag);   // outside the outline, so it never rotates or crops with it
             return f;
@@ -208,10 +220,12 @@ namespace PrismLib.UI.Toolkit
             f.Box.style.rotate = new Rotate(new Angle(-rot, AngleUnit.Degree));   // ours is CCW, UI Toolkit's CW
             bool sel = f == _selected;
             Ui.SetBorderWidth(f.Box, sel ? 2f : 1f);
-            Ui.SetBorderColor(f.Box, sel ? Tokens.Accent : new Color(Tokens.Accent.r, Tokens.Accent.g, Tokens.Accent.b, 0.45f));
-            f.Box.style.backgroundColor = sel ? new Color(Tokens.Accent.r, Tokens.Accent.g, Tokens.Accent.b, 0.08f) : new Color(0, 0, 0, 0);
+            // The accent marks the selection only; the rest are outlined in the muted text colour.
+            var acc = _th.Accent;
+            Ui.SetBorderColor(f.Box, sel ? acc : _th.TextMuted);
+            f.Box.style.backgroundColor = sel ? new Color(acc.r, acc.g, acc.b, 0.08f) : new Color(0, 0, 0, 0);
             // Tag above the box, or under it when the box is pinned to the top edge.
-            float tagH = Tokens.FontSizeSmall + 6f;
+            float tagH = _tagH;
             f.Tag.style.display = DisplayStyle.Flex;
             f.Tag.style.left = left;
             f.Tag.style.top = top - tagH - 3f < 0f ? top + b[3] * k + 3f : top - tagH - 3f;

@@ -13,8 +13,10 @@ namespace PrismLib.UI.Toolkit
        and crosses as delegates, because this half cannot read PrismLib.dll. Without PrismLib there is
        nowhere to remember it, so the toggle is left out and the prompt always asks.
 
-       Restart goes back through Steam rather than re-running the binary: mod loaders hang off Steam's
-       launch options (MelonLoader's macOS wrapper), and a bare re-exec would come back without them.
+       Under Celestine the loader restarts the game, with or without Steam as this run started
+       (LoaderRestart). Elsewhere it goes back through Steam rather than re-running the binary: mod
+       loaders hang off Steam's launch options (MelonLoader's macOS wrapper), and a bare re-exec
+       would come back without them.
        Steam will not start a game it still sees running, so a helper waits for this process to exit
        first — and gives up after a minute, so a quit the game cancels (the editor's unsaved-changes
        prompt) can never turn into a surprise relaunch later. */
@@ -59,9 +61,11 @@ namespace PrismLib.UI.Toolkit
             if (!string.IsNullOrEmpty(mod) && !_mods.Contains(mod)) _mods.Add(mod);
             _write = write;
             if (_surface == null && !Build()) return;
-            _body.text = Words.OwnF("{0} updated. Restart the game now to load the new version?", string.Join(Words.Own(" and "), _mods.ToArray()));
+            _body.text = Words.OwnF("{0} updated. Restart the game to load the new version.", string.Join(Words.Own(" and "), _mods.ToArray()));
             _rememberRow.style.display = _write != null ? DisplayStyle.Flex : DisplayStyle.None;
+            bool was = _surface.Visible;
             _surface.Visible = true;
+            if (!was) SuiteMotion.Open(_surface.Inner);
         }
 
         private static bool Build()
@@ -80,25 +84,53 @@ namespace PrismLib.UI.Toolkit
             dim.pickingMode = PickingMode.Position;
             _surface.Root.Add(dim);
 
-            var card = Ui.Card(dim);
-            card.style.width = 440f;
-            Ui.Text(Words.Own("Restart to finish updating"), card, Tokens.FontSizeTitle);
-            _body = Ui.Text("", card);
-            _body.style.whiteSpace = WhiteSpace.Normal;
-            _body.style.marginTop = Tokens.Gap;
-            _body.style.marginBottom = Tokens.Gap;
+            // Celestine's notice card: bold title, dim body, the switch before its label, the main button first.
+            var floating = Suite.Floating(Theme.For(dim));
+            Theme.Set(dim, floating);
+            using (Theme.Use(floating))
+            {
+                var card = Ui.Card(dim);
+                card.style.width = 360f;
+                card.style.scale = new Scale(new Vector2(Suite.FullSize, Suite.FullSize));
+                var sz = floating.Twin.Sizes;
+                Ui.SetPadding(card, sz.Pad);
+                SuiteMotion.Attach(_surface.Inner, card);
+                var title = Ui.Text(Words.Own("Restart to finish updating"), card, 14f);
+                title.style.unityFontStyleAndWeight = FontStyle.Bold;
+                title.style.whiteSpace = WhiteSpace.Normal;
+                _body = Ui.Muted("", card);
+                _body.style.whiteSpace = WhiteSpace.Normal;
+                _body.style.marginTop = sz.Gap / 2f;
 
-            _remember = false;
-            _rememberRow = Widgets.Toggle(card, Words.Own("Remember my choice"), false, v => _remember = v,
-                Words.Own("Change it later in Prism · Settings")).parent;
+                _remember = false;
+                var toggle = Widgets.Toggle(card, Words.Own("Remember my choice"), false, v => _remember = v,
+                    Words.Own("Change it later in Prism · Settings"));
+                // The whole row, not the box Facet keeps the switch in: that one goes before the label.
+                VisualElement box = toggle;
+                while (box.parent.parent != card) box = box.parent;
+                _rememberRow = box.parent;
+                _rememberRow.Insert(0, box);
+                _rememberRow.style.justifyContent = Justify.FlexStart;
+                _rememberRow.style.paddingLeft = 0f;
+                _rememberRow.style.marginTop = sz.Gap / 2f;
+                box.style.flexGrow = 0f;
+                box.style.marginLeft = 0f;
+                box.style.marginRight = sz.Gap;
 
-            var buttons = Ui.Row(card);
-            buttons.style.justifyContent = Justify.FlexEnd;
-            buttons.style.marginTop = Tokens.Gap;
-            Ui.Btn(Words.Own("Later"), () => Choose(Later), buttons);
-            var restart = Ui.Btn(Words.Own("Restart now"), () => Choose(Restart), buttons);
-            restart.style.marginRight = 0f;
-            Ui.Highlight(restart, true);
+                var buttons = Ui.Row(card);
+                buttons.style.marginTop = sz.Gap;
+                var restart = Ui.Btn(Words.Own("Restart now"), () => Choose(Restart), buttons);
+                Facet.Paint.Look(restart, floating.Twin.Looks.AccentButton);
+                var later = Ui.Btn(Words.Own("Later"), () => Choose(Later), buttons);
+                foreach (var b in new[] { restart, later })
+                {
+                    b.style.height = 31f;
+                    b.style.paddingTop = 0f; b.style.paddingBottom = 0f;
+                    b.style.unityTextAlign = TextAnchor.MiddleCenter;
+                    b.style.paddingLeft = 12f; b.style.paddingRight = 12f;
+                    b.style.marginLeft = 0f; b.style.marginRight = sz.Gap;
+                }
+            }
             return true;
         }
 
@@ -113,10 +145,17 @@ namespace PrismLib.UI.Toolkit
             if (choice == Restart) RestartNow();
         }
 
-        /// Quit and come back through Steam. Quits only once the helper is running, so a failure
-        /// leaves the game up rather than closing it for good.
+        /// Quit and come back: by Celestine when it is the loader, else through Steam. Quits only once
+        /// the helper is running, so a failure leaves the game up rather than closing it for good.
         public static void RestartNow()
         {
+            string error;
+            if (LoaderRestart.Try(AppDomain.CurrentDomain.GetAssemblies(), out error))
+            {
+                Ui.Log(error == null ? "RestartPrompt: Celestine is restarting the game" : "RestartPrompt: Celestine couldn't restart, not quitting: " + error);
+                return;
+            }
+
             int pid;
             try { pid = Process.GetCurrentProcess().Id; }
             catch (Exception e) { Ui.Log("RestartPrompt: no pid: " + e.Message); return; }

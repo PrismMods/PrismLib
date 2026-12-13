@@ -4,7 +4,7 @@
 #                                   offer to publish: commit, tag, GitHub release, then push main
 #
 # prismlib.json is the feed PrismBootstrap reads. Its sha256 is computed from the DLLs built RIGHT
-# HERE, so publish the same files: upload both bin/Release DLLs and lib/Facet.0.1.dll to the tag's release, then push.
+# HERE, so publish the same files: upload both bin/Release DLLs and lib/Facet.<minor>.dll to the tag's release, then push.
 # A mismatch is not a broken install — the bootstrapper discards the download and every mod falls
 # back to running standalone, silently. That is why main (which carries the feed) is pushed LAST,
 # only after the uploaded assets are downloaded back and their hashes checked against the feed.
@@ -16,9 +16,15 @@ cd "$(dirname "$0")"
 REPO="PrismMods/PrismLib"
 VER="${1:-}"
 NOTES="${2:-}"
+# Anything else (--help, a typo) would be stamped into every version file as if it were a version.
+if [ -n "$VER" ] && ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "usage: ./release.sh [X.Y.Z [notes.md]]   (got '$VER')" >&2; exit 2
+fi
 
 # Checked before anything is stamped or built, so a missing DLL leaves no half-stamped tree.
-FACETDLL="lib/Facet.0.1.dll"
+FACET=$(sed -n 's:.*<Reference Include="\(Facet\.[0-9]*\.[0-9]*\)".*:\1:p' PrismLib.UI/PrismLib.UI.csproj)
+[ -n "$FACET" ] || { echo "no Facet reference in PrismLib.UI/PrismLib.UI.csproj" >&2; exit 1; }
+FACETDLL="lib/$FACET.dll"
 [ -z "$VER" ] || [ -f "$FACETDLL" ] || { echo "$FACETDLL is missing; run tools/update-facet.sh" >&2; exit 1; }
 
 # Taken before stamping: publishing commits with `git add -A`, so anything already uncommitted
@@ -41,7 +47,7 @@ xbuild /p:Configuration=Release /verbosity:minimal PrismLib.UI/PrismLib.UI.cspro
 DLL="PrismLib/bin/Release/PrismLib.dll"
 UIDLL="PrismLib.UI/bin/Release/PrismLib.UI.dll"
 
-mcs -r:"$DLL" -out:/tmp/prismlibtest.exe tools/PrismLibTest.cs PrismLib.UI/Toolkit/LayoutMath.cs PrismLib.UI/Toolkit/Words.cs
+mcs -r:"$DLL" -out:/tmp/prismlibtest.exe tools/PrismLibTest.cs PrismLib.UI/Toolkit/LayoutMath.cs PrismLib.UI/Toolkit/Words.cs PrismLib.UI/Toolkit/SuiteModel.cs PrismLib.UI/Toolkit/KeyLayoutText.cs PrismLib.UI/Toolkit/KeyLayoutMath.cs PrismLib.UI/Toolkit/LoaderRestart.cs PrismLib.UI/Toolkit/ProblemReport.cs
 cp "$DLL" /tmp/
 mono /tmp/prismlibtest.exe
 

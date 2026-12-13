@@ -44,7 +44,7 @@
         <Reference Include="UnityEngine.TextCoreTextEngineModule"><HintPath>$(AdofaiManaged)/UnityEngine.TextCoreTextEngineModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.TextCoreFontEngineModule"><HintPath>$(AdofaiManaged)/UnityEngine.TextCoreFontEngineModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Unity.TextMeshPro"><HintPath>$(AdofaiManaged)/Unity.TextMeshPro.dll</HintPath><Private>False</Private></Reference>
-        <Reference Include="Facet.0.1"><HintPath>../lib/Facet.0.1.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="Facet.0.2"><HintPath>../lib/Facet.0.2.dll</HintPath><Private>False</Private></Reference>
     </ItemGroup>
     <ItemGroup>
         <Compile Include="Properties\AssemblyInfo.cs" />
@@ -56,6 +56,11 @@
         <Compile Include="Toolkit\PrismHost.cs" />
         <Compile Include="Toolkit\Tokens.cs" />
         <Compile Include="Toolkit\Theme.cs" />
+        <Compile Include="Toolkit\Suite.cs" />
+        <Compile Include="Toolkit\SuiteReport.cs" />
+        <Compile Include="Toolkit\ProblemReport.cs" />
+        <Compile Include="Toolkit\SuiteChrome.cs" />
+        <Compile Include="Toolkit\SuiteMotion.cs" />
         <Compile Include="Toolkit\Words.cs" />
         <Compile Include="Toolkit\Ui.cs" />
         <Compile Include="Toolkit\Anim.cs" />
@@ -67,6 +72,13 @@
         <Compile Include="Toolkit\GradientEditor.cs" />
         <Compile Include="Toolkit\History.cs" />
         <Compile Include="Toolkit\LayoutMath.cs" />
+        <Compile Include="Toolkit\SuiteModel.cs" />
+        <Compile Include="Toolkit\SuiteAdapter.cs" />
+        <Compile Include="Toolkit\SuiteShell.cs" />
+        <Compile Include="Toolkit\SuiteShell.Rail.cs" />
+        <Compile Include="Toolkit\SuiteShell.Pages.cs" />
+        <Compile Include="Toolkit\SuiteHub.cs" />
+        <Compile Include="Toolkit\HubLook.cs" />
         <Compile Include="Toolkit\EditTarget.cs" />
         <Compile Include="Toolkit\LayoutEditor.cs" />
         <Compile Include="Toolkit\LayoutEditor.Grips.cs" />
@@ -82,8 +94,18 @@
         <Compile Include="Toolkit\InputGate.cs" />
         <Compile Include="Toolkit\FpsCounter.cs" />
         <Compile Include="Toolkit\FontFix.cs" />
+        <Compile Include="Toolkit\FocusRing.cs" />
+        <Compile Include="Toolkit\RowToggle.cs" />
         <Compile Include="Toolkit\RestartPrompt.cs" />
+        <Compile Include="Toolkit\LoaderRestart.cs" />
         <Compile Include="Toolkit\MacKeys.cs" />
+        <Compile Include="Toolkit\KeyLayoutText.cs" />
+        <Compile Include="Toolkit\KeyLayoutMath.cs" />
+        <Compile Include="Toolkit\KeyLayoutModel.cs" />
+        <Compile Include="Toolkit\KeyLayoutEditor.cs" />
+        <Compile Include="Toolkit\KeyLayoutEditor.Canvas.cs" />
+        <Compile Include="Toolkit\KeyLayoutEditor.Strip.cs" />
+        <Compile Include="Toolkit\KeyLayoutSwitcher.cs" />
     </ItemGroup>
     <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
