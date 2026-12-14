@@ -42,8 +42,8 @@ namespace PrismLib.UI.Toolkit
             about.style.marginBottom = sz.Gap;
 
             string note = "", discord = "";
-            Controls.Text(c, Words.Own("What went wrong?"), Bind.Value(""), o => { o.Live = t => note = t; o.MaxLength = 1000; o.Width = 240f; });
-            Controls.Text(c, Words.Own("Discord name (optional, for a reply)"), Bind.Value(""), o => { o.Live = t => discord = t; o.MaxLength = 64; o.Width = 240f; });
+            Field(c, Words.Own("What went wrong?"), 1000, 96f, t => note = t);
+            Field(c, Words.Own("Discord name (optional, for a reply)"), 64, 0f, t => discord = t);
 
             var row = Facet.Ui.Row(c);
             row.style.marginTop = sz.Gap;
@@ -78,6 +78,31 @@ namespace PrismLib.UI.Toolkit
                 }).Every(100).Until(() => shown);
             }, true);
             Facet.Paint.Look(send, Facet.Theme.For(send).Looks.AccentButton);
+        }
+
+        /* A label over a full-width field, not a settings row: a row's label column cut these labels short. A height
+           makes the field a multiline box (Controls.Text is single-line only). */
+        private static void Field(VisualElement c, string label, int max, float height, Action<string> live)
+        {
+            var sz = Facet.Theme.For(c).Sizes;
+            var l = Facet.Ui.Text(c, label, sz.Body, Role.Text, true);
+            l.style.whiteSpace = WhiteSpace.Normal;
+            l.style.marginBottom = 4f;
+            var f = new TextField { maxLength = max, multiline = height > 0f };
+            f.style.fontSize = sz.Small;
+            f.style.marginBottom = sz.Gap;
+            if (f.multiline) { f.style.height = height; f.style.whiteSpace = WhiteSpace.Normal; }
+            Skin.When<TextField>(f, x =>
+            {
+                Skin.Field(x);
+                var input = x.multiline ? x.Q(className: "unity-base-text-field__input") : null;
+                if (input == null) return;
+                input.style.flexGrow = 1f;   // the box's height, not one line's
+                input.style.unityTextAlign = TextAnchor.UpperLeft;
+            });
+            Cursors.Set(f, Cursors.Kind.Text);
+            f.RegisterValueChangedCallback(e => live(e.newValue));
+            c.Add(f);
         }
 
         /* Reads what only the main thread may (Application, SystemInfo) and returns the rest of the work: reading the
