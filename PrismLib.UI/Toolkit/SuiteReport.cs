@@ -41,6 +41,7 @@ namespace PrismLib.UI.Toolkit
             who.SetValueWithoutNotify(discord);
 
             var row = FormParts.Footer(c, out var status);
+            if (c.parent != null) FocusRing.PointerBlurs(c.parent);
             Button send = null;
             Action post = () =>
             {
@@ -65,7 +66,7 @@ namespace PrismLib.UI.Toolkit
                         Keep(a, NoteKey, "");
                         Keep(a, DiscordKey, "");
                         close();   // the form is done; the ID stays on screen in a notice until OK
-                        Facet.Popup.Confirm(owner, Words.OwnF("Report sent. Your report ID is {0} (copied).", id), null, null, o => o.Cancel = null);
+                        PointerBlurs(Facet.Popup.Confirm(owner, Words.OwnF("Report sent. Your report ID is {0} (copied).", id), null, null, o => o.Cancel = null));
                     }
                     else { status.text = Words.Own(error); send.SetEnabled(true); }
                 }).Every(100).Until(() => shown);
@@ -75,11 +76,20 @@ namespace PrismLib.UI.Toolkit
             {
                 if (string.IsNullOrWhiteSpace(note)) { status.text = Words.Own("Describe what went wrong first."); what.Focus(); return; }
                 status.text = "";
-                Facet.Popup.Confirm(c, Words.Own("Send this report to the developer?"), null, yes => { if (yes) post(); }, o => o.Ok = Words.Own("Send"));
+                var ask = Facet.Popup.Confirm(c, Words.Own("Send this report to the developer?"), null, yes => { if (yes) post(); }, o => o.Ok = Words.Own("Send"));
+                PointerBlurs(ask);
             }, true);
             var look = Facet.Safe.Get(a.Host, "SuiteAdapter.ReportTheme", () => a.ReportTheme, null);
             if (look != null) Facet.Theme.Set(send, look);
             Facet.Paint.Look(send, Facet.Theme.For(send).Looks.AccentButton);
+        }
+
+        /* Facet's popup and modal surfaces are not PrismLib's, so a pressed button took focus and faded its focus
+           border in under the pointer (the dialog's Cancel flickered). Wired like PrismLib's own surfaces: only
+           keyboard focus shows a ring. */
+        private static void PointerBlurs(Facet.Popup p)
+        {
+            if (p?.Content?.parent != null) FocusRing.PointerBlurs(p.Content.parent);
         }
 
         private const string NoteKey = "report.note", DiscordKey = "report.discord";
