@@ -29,6 +29,7 @@ namespace PrismLib.UI.Toolkit
         private bool _seen;
         private bool _disposed;
         private bool _hintLogged;
+        private EventCallback<GeometryChangedEvent> _centre;
 
         /// Builds nothing.
         public SuiteHub(SuiteShell shell)
@@ -56,6 +57,7 @@ namespace PrismLib.UI.Toolkit
             if (_disposed) return;
             if (_surface == null) Build();
             if (_window == null) return;
+            bool back = !_surface.Visible;
             foreach (var b in _row)
             {
                 bool on = b.Value == null || Facet.Safe.Get(Host, "SuiteHubButton.Visible", b.Value, true);
@@ -67,6 +69,7 @@ namespace PrismLib.UI.Toolkit
             SetHint();
             Fit();
             _surface.Visible = true;
+            if (back && Adapter.HubCentred) Centre();
         }
 
         // One width, and as tall as the visible buttons (a label wrapped onto more lines, here or after a relabel, makes it
@@ -181,20 +184,26 @@ namespace PrismLib.UI.Toolkit
             w.Footer.style.paddingTop = 6f;
             w.Footer.style.paddingBottom = 10f;
             SuiteMotion.Attach(surface, w.Root);
-            if (!w.HasStoredGeometry)
+            if (!w.HasStoredGeometry) Centre();
+        }
+
+        /* Centred now when the panel has a size, else on the first layout that gives it one: a hidden surface
+           (display none) lays out at zero. */
+        private void Centre()
+        {
+            if (_centre != null) Facet.Events.Off(_surface.Root, _centre);
+            _centre = _ =>
             {
-                // Centred on the first layout that knows the panel's size.
-                EventCallback<GeometryChangedEvent> laid = null;
-                laid = _ =>
-                {
-                    var size = surface.Root.layout.size;
-                    if (!surface.Visible || !(size.x > 0f && size.y > 0f)) return;
-                    Facet.Events.Off(surface.Root, laid);
-                    var r = w.Rect;
-                    w.Rect = new Rect((size.x - r.width) / 2f, (size.y - r.height) / 2f, r.width, r.height);
-                };
-                Facet.Events.On(surface.Root, laid);
-            }
+                if (_window == null) return;   // a layout event after Dispose
+                var size = _surface.Root.layout.size;
+                if (!_surface.Visible || !(size.x > 0f && size.y > 0f)) return;
+                Facet.Events.Off(_surface.Root, _centre);
+                _centre = null;
+                var r = _window.Rect;
+                _window.Rect = new Rect((size.x - r.width) / 2f, (size.y - r.height) / 2f, r.width, r.height);
+            };
+            Facet.Events.On(_surface.Root, _centre);
+            _centre(null);
         }
 
         // A sidebar entry's shape: its icon, its name, and an arrow for the window it leads to.

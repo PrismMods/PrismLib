@@ -299,6 +299,10 @@ panel.
 PrismLib.UI cannot own a file. Each mod writes `PrismWindows.txt` beside its own data, flat
 `key=value`, flushed at most once a second because a drag writes on every frame. Deliberately not
 the mod's XML settings: a mid-write crash must not be able to corrupt real settings.
+Window position and size no longer cross a game restart (user, 2026-12-14): `PrismHost` and the suite menus'
+hosts (Topaz, Sapphire, CamDisplay) drop `window.*` keys both ways, Facet keeps a dragged rect in memory for
+the run, and a window with nothing stored opens centred. The other keys (menu page, tabs) still persist.
+`SuiteAdapter.HubCentred` (Topaz) also centres the hub each time it shows again.
 
 **Escape** closes the top Prism window and is consumed only when one was open. Facet's internal
 window stack (`Facet.Ui.Stack`) orders open surfaces; clicking a window raises it by taking a

@@ -106,6 +106,8 @@ namespace PrismLib.UI.Toolkit
         public virtual void OnReturning() { }
         /// The hub's own buttons, asked once when it builds.
         public virtual IList<SuiteHubButton> HubButtons() { return new SuiteHubButton[0]; }
+        /// The hub comes back centred each time it shows, not where it was dragged while last open.
+        public virtual bool HubCentred { get { return false; } }
         /// The mod's hotkey as the player reads it ("Alt+T"), named in the hub's footer; null names none.
         public virtual string HotkeyText { get { return null; } }
         /// The theme the report popup's Send button wears, for a menu whose filled buttons are not the full accent; null: the window's.
