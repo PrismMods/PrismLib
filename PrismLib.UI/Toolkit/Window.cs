@@ -55,9 +55,10 @@ namespace PrismLib.UI.Toolkit
             SuiteChrome.Dress(Inner);
             if (!Inner.HasStoredGeometry)
             {
-                // Celestine's size, with the same contents in view.
+                // Celestine's size, with the same contents in view; centred once the panel has a size.
                 Inner.Scale = Suite.FullSize;
                 Inner.Rect = new Rect(initial.x, initial.y, initial.width * Suite.FullSize, initial.height * Suite.FullSize);
+                SuiteChrome.Place(Inner, initial.size);
             }
             if (onClose != null) Inner.CloseRequested += _ => onClose();
         }
