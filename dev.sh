@@ -24,9 +24,9 @@ GAME="$ADOFAI_ROOT"
 # Prefer whichever folder actually HOLDS mods: some UMM installs carry a stale, empty UMMMods/
 # alongside the Mods/ folder UMM is actually configured to read (seen on this machine — the
 # game's own Player.log names "Mods" as the active path). Existence alone would silently install
-# PrismLib where the game never looks for it.
-UMM_N=0; [ -d "$GAME/UMMMods" ] && UMM_N=$(find "$GAME/UMMMods" -mindepth 1 -maxdepth 1 -type d | wc -l)
-MODS_N=0; [ -d "$GAME/Mods" ]    && MODS_N=$(find "$GAME/Mods"    -mindepth 1 -maxdepth 1 -type d | wc -l)
+# PrismLib where the game never looks for it. A mod is a folder with an Info.json: a leftover temp/ is not one.
+UMM_N=0; [ -d "$GAME/UMMMods" ] && UMM_N=$(find "$GAME/UMMMods" -mindepth 2 -maxdepth 2 -name Info.json | wc -l)
+MODS_N=0; [ -d "$GAME/Mods" ]    && MODS_N=$(find "$GAME/Mods"    -mindepth 2 -maxdepth 2 -name Info.json | wc -l)
 if   [ "$UMM_N" -gt 0 ];  then MODS="$GAME/UMMMods"
 elif [ "$MODS_N" -gt 0 ]; then MODS="$GAME/Mods"
 elif [ -d "$GAME/UMMMods" ]; then MODS="$GAME/UMMMods"
