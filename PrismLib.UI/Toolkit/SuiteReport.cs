@@ -33,9 +33,12 @@ namespace PrismLib.UI.Toolkit
         private static void Build(VisualElement c, SuiteAdapter a, VisualElement owner, Action close)
         {
             FormParts.Frame(c, Words.Own("Report a problem"), Words.Own("Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first."), 440f);
-            string note = "", discord = "";
-            var what = FormParts.TextArea(c, Words.Own("What went wrong?"), true, 1000, 96f, t => note = t);
-            FormParts.Field(c, Words.Own("Discord name (optional, for a reply)"), false, 64, t => discord = t);
+            // The draft survives closing the form and restarting the game, in the menu host's store, until it is sent.
+            string note = Draft(a, NoteKey), discord = Draft(a, DiscordKey);
+            var what = FormParts.TextArea(c, Words.Own("What went wrong?"), true, 1000, 96f, t => { note = t; Keep(a, NoteKey, t); });
+            var who = FormParts.Field(c, Words.Own("Discord name (optional, for a reply)"), false, 64, t => { discord = t; Keep(a, DiscordKey, t); });
+            what.SetValueWithoutNotify(note);
+            who.SetValueWithoutNotify(discord);
 
             var row = FormParts.Footer(c, out var status);
             Button send = null;
@@ -59,6 +62,8 @@ namespace PrismLib.UI.Toolkit
                     if (id != null)
                     {
                         GUIUtility.systemCopyBuffer = id;
+                        Keep(a, NoteKey, "");
+                        Keep(a, DiscordKey, "");
                         close();   // the form is done; the ID stays on screen in a notice until OK
                         Facet.Popup.Confirm(owner, Words.OwnF("Report sent. Your report ID is {0} (copied).", id), null, null, o => o.Cancel = null);
                     }
@@ -76,6 +81,17 @@ namespace PrismLib.UI.Toolkit
             if (look != null) Facet.Theme.Set(send, look);
             Facet.Paint.Look(send, Facet.Theme.For(send).Looks.AccentButton);
         }
+
+        private const string NoteKey = "report.note", DiscordKey = "report.discord";
+
+        // The store is flat key=value lines, so a value is kept URI-escaped: a note's line breaks would end its line.
+        private static string Draft(SuiteAdapter a, string key)
+        {
+            var v = a.Host?.Read(key);
+            try { return string.IsNullOrEmpty(v) ? "" : Uri.UnescapeDataString(v); } catch { return ""; }
+        }
+
+        private static void Keep(SuiteAdapter a, string key, string value) => a.Host?.Write(key, Uri.EscapeDataString(value ?? ""));
 
         /* Reads what only the main thread may (Application, SystemInfo) and returns the rest of the work: reading the
            logs and packing them, for a worker thread. */
