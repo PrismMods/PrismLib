@@ -77,6 +77,8 @@ namespace PrismLib.UI.Toolkit
                     else { status.text = Words.Own(error); send.SetEnabled(true); }
                 }).Every(100).Until(() => shown);
             }, true);
+            var look = Facet.Safe.Get(a.Host, "SuiteAdapter.ReportTheme", () => a.ReportTheme, null);
+            if (look != null) Facet.Theme.Set(send, look);
             Facet.Paint.Look(send, Facet.Theme.For(send).Looks.AccentButton);
         }
 
