@@ -58,6 +58,7 @@
         <Compile Include="Toolkit\Theme.cs" />
         <Compile Include="Toolkit\Suite.cs" />
         <Compile Include="Toolkit\SuiteReport.cs" />
+        <Compile Include="Toolkit\FormParts.cs" />
         <Compile Include="Toolkit\ProblemReport.cs" />
         <Compile Include="Toolkit\SuiteChrome.cs" />
         <Compile Include="Toolkit\SuiteMotion.cs" />
