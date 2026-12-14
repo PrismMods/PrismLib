@@ -24,12 +24,13 @@ namespace PrismLib.UI.Toolkit
                 w.TitleBarRight.Insert(0, b);
                 SuiteChrome.Plain(b);
                 b.style.marginRight = 6f;
-                b.clicked += () => Facet.Popup.Open(b, c => Build(c, a));
+                Facet.Popup form = null;
+                b.clicked += () => form = Facet.Popup.Open(b, c => Build(c, a, b, () => form?.Close()));
             }
             catch (Exception e) { Ui.Log("Suite: report button: " + e.Message); }
         }
 
-        private static void Build(VisualElement c, SuiteAdapter a)
+        private static void Build(VisualElement c, SuiteAdapter a, VisualElement owner, Action close)
         {
             FormParts.Frame(c, Words.Own("Report a problem"), Words.Own("Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first."), 440f);
             string note = "", discord = "";
@@ -38,9 +39,8 @@ namespace PrismLib.UI.Toolkit
 
             var row = FormParts.Footer(c, out var status);
             Button send = null;
-            send = Facet.Ui.Btn(row, Words.Own("Send"), () =>
+            Action post = () =>
             {
-                if (string.IsNullOrWhiteSpace(note)) { status.text = Words.Own("Describe what went wrong first."); what.Focus(); return; }
                 send.SetEnabled(false);
                 status.text = Words.Own("Sending…");
                 string id = null, error = null;
@@ -58,11 +58,19 @@ namespace PrismLib.UI.Toolkit
                     shown = true;
                     if (id != null)
                     {
-                        status.text = Words.OwnF("Report sent. Your report ID is {0} (copied).", id);
                         GUIUtility.systemCopyBuffer = id;
+                        close();   // the form is done; the ID stays on screen in a notice until OK
+                        Facet.Popup.Confirm(owner, Words.OwnF("Report sent. Your report ID is {0} (copied).", id), null, null, o => o.Cancel = null);
                     }
                     else { status.text = Words.Own(error); send.SetEnabled(true); }
                 }).Every(100).Until(() => shown);
+            };
+            // A click on Send asks first, so a stray click sends nothing.
+            send = Facet.Ui.Btn(row, Words.Own("Send"), () =>
+            {
+                if (string.IsNullOrWhiteSpace(note)) { status.text = Words.Own("Describe what went wrong first."); what.Focus(); return; }
+                status.text = "";
+                Facet.Popup.Confirm(c, Words.Own("Send this report to the developer?"), null, yes => { if (yes) post(); }, o => o.Ok = Words.Own("Send"));
             }, true);
             var look = Facet.Safe.Get(a.Host, "SuiteAdapter.ReportTheme", () => a.ReportTheme, null);
             if (look != null) Facet.Theme.Set(send, look);
