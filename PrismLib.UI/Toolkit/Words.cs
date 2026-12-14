@@ -112,6 +112,7 @@ namespace PrismLib.UI.Toolkit
             { "Report a problem", "문제 보고" },
             { "Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first.", "이 모드의 로그, 게임 로그와 로더 로그를 개발자에게 보냅니다. 홈 폴더, 사용자 이름과 Steam ID는 먼저 제거됩니다." },
             { "What went wrong?", "어떤 문제가 발생했나요?" },
+            { "Describe what went wrong first.", "먼저 어떤 문제가 발생했는지 적어 주세요." },
             { "Discord name (optional, for a reply)", "Discord 이름 (선택 사항, 답변용)" },
             { "Send", "보내기" },
             { "Sending…", "보내는 중…" },

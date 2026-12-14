@@ -31,29 +31,16 @@ namespace PrismLib.UI.Toolkit
 
         private static void Build(VisualElement c, SuiteAdapter a)
         {
-            var sz = Facet.Theme.For(c).Sizes;
-            Facet.Ui.SetPadding(c, sz.Pad);
-            c.style.width = 440f;
-            var title = Facet.Ui.Text(c, Words.Own("Report a problem"), sz.Body, Role.Text, true);
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            var about = Facet.Ui.Text(c, Words.Own("Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first."),
-                                      sz.Small, Role.TextMuted, true);
-            about.style.whiteSpace = WhiteSpace.Normal;
-            about.style.marginBottom = sz.Gap;
-
+            FormParts.Frame(c, Words.Own("Report a problem"), Words.Own("Sends this mod's log, the game's log and the loader's log to the developer. Your home folder, user name and Steam ID are removed first."), 440f);
             string note = "", discord = "";
-            Field(c, Words.Own("What went wrong?"), 1000, 96f, t => note = t);
-            Field(c, Words.Own("Discord name (optional, for a reply)"), 64, 0f, t => discord = t);
+            var what = FormParts.TextArea(c, Words.Own("What went wrong?"), true, 1000, 96f, t => note = t);
+            FormParts.Field(c, Words.Own("Discord name (optional, for a reply)"), false, 64, t => discord = t);
 
-            var row = Facet.Ui.Row(c);
-            row.style.marginTop = sz.Gap;
-            var status = Facet.Ui.Text(row, "", sz.Small, Role.TextMuted, true);
-            status.style.flexGrow = 1f;
-            status.style.flexShrink = 1f;
-            status.style.whiteSpace = WhiteSpace.Normal;
+            var row = FormParts.Footer(c, out var status);
             Button send = null;
             send = Facet.Ui.Btn(row, Words.Own("Send"), () =>
             {
+                if (string.IsNullOrWhiteSpace(note)) { status.text = Words.Own("Describe what went wrong first."); what.Focus(); return; }
                 send.SetEnabled(false);
                 status.text = Words.Own("Sending…");
                 string id = null, error = null;
@@ -80,31 +67,6 @@ namespace PrismLib.UI.Toolkit
             var look = Facet.Safe.Get(a.Host, "SuiteAdapter.ReportTheme", () => a.ReportTheme, null);
             if (look != null) Facet.Theme.Set(send, look);
             Facet.Paint.Look(send, Facet.Theme.For(send).Looks.AccentButton);
-        }
-
-        /* A label over a full-width field, not a settings row: a row's label column cut these labels short. A height
-           makes the field a multiline box (Controls.Text is single-line only). */
-        private static void Field(VisualElement c, string label, int max, float height, Action<string> live)
-        {
-            var sz = Facet.Theme.For(c).Sizes;
-            var l = Facet.Ui.Text(c, label, sz.Body, Role.Text, true);
-            l.style.whiteSpace = WhiteSpace.Normal;
-            l.style.marginBottom = 4f;
-            var f = new TextField { maxLength = max, multiline = height > 0f };
-            f.style.fontSize = sz.Small;
-            f.style.marginBottom = sz.Gap;
-            if (f.multiline) { f.style.height = height; f.style.whiteSpace = WhiteSpace.Normal; }
-            Skin.When<TextField>(f, x =>
-            {
-                Skin.Field(x);
-                var input = x.multiline ? x.Q(className: "unity-base-text-field__input") : null;
-                if (input == null) return;
-                input.style.flexGrow = 1f;   // the box's height, not one line's
-                input.style.unityTextAlign = TextAnchor.UpperLeft;
-            });
-            Cursors.Set(f, Cursors.Kind.Text);
-            f.RegisterValueChangedCallback(e => live(e.newValue));
-            c.Add(f);
         }
 
         /* Reads what only the main thread may (Application, SystemInfo) and returns the rest of the work: reading the
