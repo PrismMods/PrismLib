@@ -83,6 +83,13 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   `GarbageCollector.GCMode = Disabled` around the loop (restored in `finally`). Calibrate against a
   known allocation, such as 2000 × 128-byte arrays (about 0.3 MB): heap size moves in whole blocks,
   so a single iteration reads nothing. Verified 2026-11-13 (Facet 0.2 autotest, macOS, MelonLoader).
+- **Sorting layers, back to front:** Bg, Floor, FloorCover, FloorTop, Ring, Planet, Default,
+  Petals, FgFlash, ForegroundUI (read from `globalgamemanagers`). Floors sit on Floor at order
+  (100 + count − i)·5; hold bars on FloorCover at their floor's order + 200; a lit floor moves to
+  FloorTop (`scrFloor.LightUp`, flash style 7); planets on Planet. A decoration's depth d gives
+  order −d on Bg (d ≥ 0, under the track) or Default (d < 0, over the planets too);
+  `syncFloorDepth` takes its parent floor's layer and order instead (`scrObjectDecoration.SetDepth`).
+  Verified 2026-12-01 in IL (Sapphire hit stand-ins).
 - A runtime UI Toolkit panel accepts synthetic input: `PointerDownEvent.GetPooled(new Event {…})`
   with panel coordinates, sent through `root.panel.visualTree.SendEvent`. Buttons answer
   `NavigationSubmitEvent`. The real mouse still sends its own move events in between, so a still
@@ -107,6 +114,16 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
 - **UMMBridge loads PrismLib.dll from bytes, so `Assembly.Location` is empty for it**; never
   derive a path from it. (Its `Assembly.LoadFrom` interceptor logs `[UMMBridge] Patched assembly:
   PrismLib.dll`.) Verified 2026-11-07 by Quartz's bridge self-test under MelonLoader + UMMBridge.
+- **UMM's window is blank on Unity 6 when its `UIFont` is a face name, on Windows too.**
+  `Params.xml` (beside `UnityModManager.dll`) can hold a name from `Font.GetOSInstalledFontNames`
+  such as `Arial Italic`; TextCore cannot load the dynamic OS font and falls back to
+  `FontAsset.CreateFontAsset(font.name, "Regular")`, and "Arial Italic" is no family. Log:
+  `Unable to find a font file with the specified Family Name [Arial Italic] and Style [Regular]`
+  every frame. `FontFix` only stops the spam here, since it retries other styles of the same family.
+  UMM 0.33.5+ fixes it (upstream #182: validates the font, falls back to a preferred one or the
+  built-in); on 0.33.3 set `<UIFont>Arial</UIFont>`. Read from IL and UMM source 2026-12-09, not
+  run on Windows.
+- UMM 0.33.4+ bundles Harmony 2.4.3 (0.33.3 and older: 2.3.6), which removed `MethodPatcher`.
 - MelonLoader attribute for this game: `[assembly: MelonGame("7th Beat Games", "A Dance of Fire and Ice")]`.
 - `xbuild` silently drops an `EmbeddedResource` whose file has no extension; copy it to a `.bin`
   in a pre-build step and give it a `LogicalName`. Verified 2026-11-06.

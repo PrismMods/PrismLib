@@ -55,18 +55,23 @@ written spec was finished while they slept, so its marked calls are theirs to ch
   an adapter, the two-column page.
 - [ ] **Plan 14: the shared suite shell** (`2026-11-13-14-shared-suite-shell.md`): Quartz's new-menu shell
   moves into PrismLib.UI so Topaz can wear the same menu.
-- [ ] **Plan 13b: Alt+K opens the shared layout editor** (`2026-11-13-13b-altk-shared-layout-editor.md`):
-  with Quartz's new menu on, the menu hotkey opens PrismLib's layout editor with a bar of mod buttons
-  (Quartz: Settings, Layouts) from a per-mod action registry in PrismLib.dll; the classic hub stays when
-  the new menu is off. Runs after plan 14 and before plan 15.
+- [x] **Plan 13b: Alt+K opens the shared layout editor** (`2026-11-13-13b-altk-shared-layout-editor.md`):
+  with Quartz's new menu on, the menu hotkey opens a Quartz shortcut menu (logo, Settings, Edit layout,
+  Close) in the old hub's look, shared through PrismLib.UI's `HubLook`; the shared layout editor filters by
+  mod (`All | <mod>` tabs, starting on the mod that opened it). The classic hub stays when the new menu is
+  off or an older PrismLib lacks the filter.
 - [ ] **Plan 15: Topaz on the suite menu,** with Quartz's key viewer model, the same editor and switcher, and
   its presets converted on first load. Two parts, in order: `2026-11-13-15-topaz-suite-menu.md`, then
   `2026-11-13-15b-topaz-suite-menu.md`.
 - [ ] **Plan 16: Quartz's remaining settings pages** (`2026-11-13-16-quartz-settings-pages.md`): Visuals, Gameplay, Tweaks, Editor, TUF settings,
   Settings › Updates and Font. Judgement choices as coloured tiles come with them, and the Facet parts only
   these pages use.
-- [ ] **Plan 17: the pages that aren't settings forms** (`2026-11-13-17-quartz-non-form-pages.md`): the TUF Levels and Packs browsers, Panels' reorder
+- [x] **Plan 17: the pages that aren't settings forms** (`2026-11-13-17-quartz-non-form-pages.md`): the TUF Levels and Packs browsers, Panels' reorder
   list, Profiles, Import, Addons (settings tabs native, custom tabs linked to classic), Developer.
+  - Stays classic: Credits (off the new menu's rail; its content is the Settings page's Credits card) and custom
+    addon pages (`RegisterTab`; only the addon can draw them, so they keep a card that opens the classic menu).
+    `PageRules.StaysClassic` records each reason and the `coverage` self-test section checks every page against it.
+  - `PartlyMoved` is gone: no page is moved in part.
 
 ## Next (user, 2026-11-07: "This will be the next task")
 
