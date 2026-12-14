@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ./release.sh                      build + run the self-check
-# ./release.sh 0.2.0 [notes.md]     also stamp the version everywhere, regenerate prismlib.json, and
+# ./release.sh 1.1.0.1 [notes.md]     also stamp the version everywhere, regenerate prismlib.json, and
 #                                   offer to publish: commit, tag, GitHub release, then push main
 #
 # prismlib.json is the feed PrismBootstrap reads. Its sha256 is computed from the DLLs built RIGHT
@@ -17,8 +17,8 @@ REPO="PrismMods/PrismLib"
 VER="${1:-}"
 NOTES="${2:-}"
 # Anything else (--help, a typo) would be stamped into every version file as if it were a version.
-if [ -n "$VER" ] && ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "usage: ./release.sh [X.Y.Z [notes.md]]   (got '$VER')" >&2; exit 2
+if [ -n "$VER" ] && ! [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "usage: ./release.sh [X.Y.Z.W [notes.md]]   (got '$VER')" >&2; exit 2
 fi
 
 # Checked before anything is stamped or built, so a missing DLL leaves no half-stamped tree.
@@ -36,9 +36,9 @@ if [ -n "$VER" ]; then
     # perl -pi, not sed -i '': sed's in-place flag takes its backup suffix differently on BSD
     # (macOS, needs the empty '' as a separate argument) and GNU (Linux, needs it attached, no
     # space) — one spelling breaks on the other. Perl's is identical on both.
-    perl -pi -e "s/AssemblyVersion\(\"[0-9.]+\"\)/AssemblyVersion(\"$VER.0\")/; s/AssemblyFileVersion\(\"[0-9.]+\"\)/AssemblyFileVersion(\"$VER.0\")/" PrismLib/Properties/AssemblyInfo.cs
-    perl -pi -e "s/new Version\([0-9]+, [0-9]+, [0-9]+\);/new Version(${VER//./, });/" PrismLib/Prism.cs
-    perl -pi -e "s/AssemblyVersion\(\"[0-9.]+\"\)/AssemblyVersion(\"$VER.0\")/; s/AssemblyFileVersion\(\"[0-9.]+\"\)/AssemblyFileVersion(\"$VER.0\")/" PrismLib.UI/Properties/AssemblyInfo.cs
+    perl -pi -e "s/AssemblyVersion\(\"[0-9.]+\"\)/AssemblyVersion(\"$VER\")/; s/AssemblyFileVersion\(\"[0-9.]+\"\)/AssemblyFileVersion(\"$VER\")/" PrismLib/Properties/AssemblyInfo.cs
+    perl -pi -e "s/Version Version = new Version\([0-9]+, [0-9]+, [0-9]+(?:, [0-9]+)?\);/Version Version = new Version(${VER//./, });/" PrismLib/Prism.cs
+    perl -pi -e "s/AssemblyVersion\(\"[0-9.]+\"\)/AssemblyVersion(\"$VER\")/; s/AssemblyFileVersion\(\"[0-9.]+\"\)/AssemblyFileVersion(\"$VER\")/" PrismLib.UI/Properties/AssemblyInfo.cs
     echo "stamped $VER"
 fi
 
