@@ -43,11 +43,14 @@ namespace PrismLib.UI.Toolkit
             o.Translate = translate;
             // A mod may never set Words.Language (CamDisplay): English, not null, which Facet keys indexes by.
             o.Language = () => (Words.Language != null ? Words.Language() : null) ?? "en";
-            o.Read = k => Window.Read != null ? Window.Read(k) : null;
-            o.Write = (k, v) => { if (Window.Write != null) Window.Write(k, v); };
+            // Where a window was dragged lasts the run (Facet keeps it in memory): each game start opens it centred.
+            o.Read = k => Window.Read != null && !Geometry(k) ? Window.Read(k) : null;
+            o.Write = (k, v) => { if (Window.Write != null && !Geometry(k)) Window.Write(k, v); };
             o.Theme = Theme.Default.Twin;
             o.SansFonts = Suite.SansFonts();
         });
+
+        private static bool Geometry(string k) => k.StartsWith("window.", StringComparison.Ordinal);
 
         /* Elements built before they have a parent resolve to this host, so Facet translates them
            now, with whatever Words.Owner the build pinned, and not again when they join the panel. */
