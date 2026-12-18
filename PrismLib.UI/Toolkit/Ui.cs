@@ -37,7 +37,13 @@ namespace PrismLib.UI.Toolkit
 
         /// Drive the wheel for the topmost window. The host calls this each frame with
         /// Input.mousePosition and Input.mouseScrollDelta.y — see Facet.Skin.Wheel for why.
-        public static void TickWheel(Vector2 pointerScreen, float delta) => Facet.Input.TickWheel(pointerScreen, delta);
+        /// Not while the pointer is on a mod's own uGUI panel: that panel scrolls itself, and Facet would also scroll
+        /// the window's biggest list (it falls back to one when the pointer misses every list).
+        public static void TickWheel(Vector2 pointerScreen, float delta)
+        {
+            if (delta != 0f && InputGate.PointerOnModUi) return;
+            Facet.Input.TickWheel(pointerScreen, delta);
+        }
 
         /* Escape, answered once per frame across every loaded Facet: the topmost window takes it, a
            Prism one or a Facet-native one (see Facet.Input.HandleEscape). Returns false when nothing

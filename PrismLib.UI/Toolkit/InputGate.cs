@@ -118,6 +118,9 @@ namespace PrismLib.UI.Toolkit
         /// The pointer is on this mod's own (non-Prism) UI, which must stay clickable.
         public static void AddMouseExemption(Func<bool> probe) { if (probe != null) _mouseExempt.Add(probe); }
 
+        /// The pointer is on a mod's own (non-Prism) UI, by the probes AddMouseExemption registered.
+        public static bool PointerOnModUi => Any(_mouseExempt);
+
         /// Conditions under which the game must keep its input — autoplay drives hits through
         /// the same path, and starving it empties the hit tracker.
         public static void AddBypass(Func<bool> probe) { if (probe != null) _bypass.Add(probe); }
