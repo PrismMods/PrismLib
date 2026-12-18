@@ -563,6 +563,9 @@ register as clicks in UI Toolkit, so trigger a widget from code to test it. Eith
 - `CONFLICTS.md` is the cross-mod audit (C1–C15). **Gitignored on purpose** — it names bugs in
   another author's mod and is not public until they agree.
 - Cross-mod facts live in this project's memory (`prismlib`, `versioning`, `conventions`).
+- **Public docs** live in PrismWebsite (`../PrismWebsite/docs/prismlib/docs/`, published at
+  prismmods.github.io/docs/prismlib/). A public API change updates them in the same pass, written per
+  `../PrismWebsite/agents/docs.md` (formal voice, an example per API, every example checked against source).
 
 ## Commits
 
