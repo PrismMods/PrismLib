@@ -52,6 +52,14 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
 - `ADOBase` has bool properties `isLevelEditor`, `isCLSLevel`, `isEditingLevel`, `isCLS`,
   `isLevelSelect`, `isOfficialLevel`, `isDLCLevel`, `isBossLevel` and more (3.4.0 IL). Present,
   semantics unverified.
+- `paused` is also the global audio pause: `scrController.audioPaused`'s setter is
+  `AudioListener.pause`, and `TogglePauseGame` sets it to `paused`. Back in the editor after a
+  playtest, `scnGame.ResetScene` pauses the game (`isLevelEditor && !paused` → `TogglePauseGame`),
+  so editing holds `AudioListener.pause` on; a scene load clears it (`scrLoader.UnpauseAudioListener`).
+  A mod's own `AudioSource` in the editor (a song preview, a metronome) needs
+  `ignoreListenerPause = true`, as the game's own previews do (`PracticeTimeline.PlaySong`,
+  `HitSoundPreviewPlayer`, `scnEditor.Start`). Without it, Sapphire's audio window played only
+  until the first playtest (3.4.0 IL, 2026-12-18; not measured in game).
 - Official levels: `scrController.levelName` is the internal name; for custom levels it is
   `"scnGame"` and `scnGame.instance.levelPath` holds the file (Topaz `Util/LevelKey.cs`).
 - `GCS.steamBranchName` (null on the public branch) is set once at startup from Steam's beta name, in
