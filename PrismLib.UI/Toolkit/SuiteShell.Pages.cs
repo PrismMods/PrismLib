@@ -149,35 +149,7 @@ namespace PrismLib.UI.Toolkit
         /// The menu's own size. The slider only picks one: resizing the window under a drag would move the slider away from
         /// the pointer. "Apply" stands beside it while the pick differs from the size in use, writes it and resizes.
         public Facet.Control<float> ScaleRow(VisualElement card, string label, Facet.Bind<float> scale, float min, float max, float step)
-        {
-            float? picked = null;
-            var c = Facet.Controls.Slider(card, label, Facet.Bind.To(() => picked ?? scale.Get(),
-                v => picked = Mathf.Abs(v - scale.Get()) < 0.001f ? (float?)null : v), o =>
-            {
-                o.Min = min;
-                o.Max = max;
-                o.Step = step;
-                o.Format = "0.00";
-            });
-            var apply = Facet.Ui.Btn(c.Root, _adapter.Key("suite.apply", "Apply"), () =>
-            {
-                if (picked == null) return;
-                float v = picked.Value;
-                picked = null;
-                scale.Set(v);
-                ApplyLook();
-            });
-            apply.name = "scale-apply";
-            apply.style.marginRight = 0f;
-            apply.style.flexShrink = 0f;
-            // Before the slider, which is held to the row's end: the button comes and goes without moving it.
-            var control = c.Root.Q("control");
-            if (control != null && control.parent == c.Root) c.Root.Insert(c.Root.IndexOf(control), apply);
-            Action show = () => apply.style.display = picked != null ? DisplayStyle.Flex : DisplayStyle.None;
-            show();
-            apply.schedule.Execute(show).Every(50);   // also after an undo, which raises no change
-            return c;
-        }
+            => Suite.ScaleRow(card, label, scale, min, max, step, _adapter.Key("suite.apply", "Apply"), ApplyLook);
 
         /// The window's link to the classic menu. The round trip is the mod's: open hides the shell if it should.
         public void ClassicMenuRow(VisualElement card, Action open)

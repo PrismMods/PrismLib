@@ -57,6 +57,7 @@
         <Compile Include="Toolkit\Tokens.cs" />
         <Compile Include="Toolkit\Theme.cs" />
         <Compile Include="Toolkit\Suite.cs" />
+        <Compile Include="Toolkit\Suite.Style.cs" />
         <Compile Include="Toolkit\SuiteReport.cs" />
         <Compile Include="Toolkit\FormParts.cs" />
         <Compile Include="Toolkit\ProblemReport.cs" />
