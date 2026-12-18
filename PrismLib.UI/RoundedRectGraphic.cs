@@ -8,6 +8,7 @@ namespace PrismLib.UI
     // smooth at any resolution/scale. Fill uses MaskableGraphic.color; an optional border
     // ring uses BorderColor/BorderWidth. A small alpha-falloff fringe outside the outline
     // keeps corners smooth without supersampling or MSAA.
+    [RequireComponent(typeof(CanvasRenderer))]
     public class RoundedRectGraphic : MaskableGraphic
     {
         [SerializeField] private float _radius        = 8f;

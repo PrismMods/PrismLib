@@ -58,6 +58,8 @@
         <Compile Include="Toolkit\Theme.cs" />
         <Compile Include="Toolkit\Suite.cs" />
         <Compile Include="Toolkit\Suite.Style.cs" />
+        <Compile Include="Toolkit\OverlaySuite.cs" />
+        <Compile Include="Toolkit\OverlayPalette.cs" />
         <Compile Include="Toolkit\SuiteReport.cs" />
         <Compile Include="Toolkit\FormParts.cs" />
         <Compile Include="Toolkit\ProblemReport.cs" />
