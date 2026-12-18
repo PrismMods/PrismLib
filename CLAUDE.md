@@ -167,8 +167,9 @@ undo/redo). Spec: `docs/superpowers/specs/2026-11-06-camdisplay-design.md` Part 
 
 ## Facet
 
-`PrismLib.UI` stands on **Facet** (`../Facet`, its own repo; read `../Facet/README.md` and
-`../Facet/CLAUDE.md`), a game-agnostic UI engine, `netstandard2.1`, shipped as `Facet.0.2.dll`.
+`PrismLib.UI` stands on **Facet** (`../Facet`, its own repo; read Facet's docs in
+`../PrismWebsite/docs/facet/docs/` and `../Facet/CLAUDE.md`), a game-agnostic UI engine,
+`netstandard2.1`, shipped as `Facet.0.2.dll`.
 
 - **What moved.** Surfaces and windows (`../Facet/Facet/Surface.cs`, `Window.cs`), theme and tokens
   (`Theme.cs`, `Tokens.cs`), input (`Input.cs`), key capture (`Core/KeyCapture.cs`),

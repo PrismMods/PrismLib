@@ -15,6 +15,9 @@ conflict. PrismLib gives the mods a common place to coordinate:
 PrismLib is optional for the mods that use it. If it cannot be loaded, or a claim is denied, a mod
 continues to work on its own.
 
+**Documentation: [prismmods.github.io/docs/prismlib](https://prismmods.github.io/docs/prismlib/)**:
+installing and referencing it, the bridge class, every API with examples, the suite menu and the gotchas.
+
 ## Installation
 
 End users do not install PrismLib directly. Each Prism mod includes
