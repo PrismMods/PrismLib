@@ -54,6 +54,15 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   semantics unverified.
 - Official levels: `scrController.levelName` is the internal name; for custom levels it is
   `"scnGame"` and `scnGame.instance.levelPath` holds the file (Topaz `Util/LevelKey.cs`).
+- `GCS.steamBranchName` (null on the public branch) is set once at startup from Steam's beta name, in
+  `ADOStartup`'s local function `InitializeSteamIntegration` (2.9.8: Steamworks.NET
+  `SteamApps.GetCurrentBetaName`; 3.4.0: Facepunch `SteamApps.CurrentBetaName`; 1.8.0.1 has no such field).
+  It is the Steam account's branch, not the files': older files swapped in under a beta branch still show
+  `scrEnableIfBeta`'s "<Branch> Build" text, and 2.9.8's `scnSplash.ShowAlphaWarningCoroutine` (which asks
+  Steamworks itself) holds an alpha-branch warning for `alphaWarningDuration` plus two 0.5 s fades before
+  `GoToMenu`: 6.4 s of the 8.56 s to level select. While one of Celestine Client's downloaded builds is in
+  place, its launch file inserts `libcelestine_branch.dylib` (Celestine `native/`), which answers that Steam call from
+  `CELESTINE_STEAM_BRANCH` (empty = no beta) under any loader: 2.9.8 then reaches level select in 2.78 s (2026-12-15).
 
 ## Unity behaviour in this game
 
@@ -144,6 +153,9 @@ Topaz's key limiter lets Alt chords through while its menu is open.
   its child, so macOS asks Steam, which only declares the microphone. CamDisplay's launcher calls
   `posix_spawn` with `responsibility_spawnattrs_setdisclaim` and `POSIX_SPAWN_SETEXEC`. A spawned
   child made Steam's Stop take 36 s; exec in place makes it 3 s.
+- The first launch after the app at the game path changes (an update, or an instance swap) waits for a Gatekeeper/
+  XProtect scan before the game runs: `syspolicyd` `GK performScan` to `GK evaluateScanResult` took 5.1-7 s for 2.9.8
+  (2026-12-15); later launches skip it. Vanilla waits the same.
 - Stock signature: Developer ID `7th Beat Games S.A.C. (V44H323E4G)`, hardened runtime,
   entitlements `allow-dyld-environment-variables`, `allow-unsigned-executable-memory`,
   `disable-executable-page-protection`, `disable-library-validation`, `network.client`.
