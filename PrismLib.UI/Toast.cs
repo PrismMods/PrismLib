@@ -106,7 +106,7 @@ namespace PrismLib.UI
 
         public void Tick()
         {
-            if (_canvasGo == null) return;
+            if (_canvasGo == null || (!_visible && !_cardGo.activeSelf)) return;
             if (_visible) RefreshText();
             Animate();
         }
@@ -116,8 +116,14 @@ namespace PrismLib.UI
             Build();
             _shownKey = c.Key;
             _visible = true;
-            _cardGo.SetActive(true);
             _card.sizeDelta = new Vector2(c.Width, H);
+            if (!_cardGo.activeSelf)
+            {
+                // Nothing moved it while hidden: start off the right edge, in today's slot.
+                _cardGo.SetActive(true);
+                _slotY = ToastStack.OffsetFor(_canvasName) / CanvasScale();
+                _card.anchoredPosition = new Vector2(c.Width + Inset, -(Inset + _slotY));
+            }
             _hideAt = c.AutoHide ? Time.unscaledTime + AutoHideSeconds : 0f;
             RefreshText();
         }

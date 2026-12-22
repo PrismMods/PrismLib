@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PrismLib.UI
@@ -35,20 +36,18 @@ namespace PrismLib.UI
         // Scanning every Canvas is not free, so results are cached for a few frames. Toasts
         // appear on a human timescale; a ~0.2s lag in re-slotting is invisible.
         private const int RescanFrames = 12;
-        private static int _lastScanFrame = -999;
-        private static float _cached;
-        private static string _cachedFor;
+        // Per canvas: every mod's toast shares this class.
+        private static readonly Dictionary<string, KeyValuePair<int, float>> _cached = new Dictionary<string, KeyValuePair<int, float>>();
 
         /// Screen-px height already claimed by foreign toasts above us. Add it to the normal
         /// top inset to get where our card should sit.
         public static float OffsetFor(string selfCanvasName)
         {
-            if (_cachedFor == selfCanvasName && Time.frameCount - _lastScanFrame < RescanFrames)
-                return _cached;
-            _lastScanFrame = Time.frameCount;
-            _cachedFor = selfCanvasName;
-            _cached = Measure(selfCanvasName);
-            return _cached;
+            KeyValuePair<int, float> last;
+            if (_cached.TryGetValue(selfCanvasName, out last) && Time.frameCount - last.Key < RescanFrames) return last.Value;
+            float offset = Measure(selfCanvasName);
+            _cached[selfCanvasName] = new KeyValuePair<int, float>(Time.frameCount, offset);
+            return offset;
         }
 
         private static float Measure(string selfCanvasName)
