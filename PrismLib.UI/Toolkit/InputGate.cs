@@ -252,6 +252,8 @@ namespace PrismLib.UI.Toolkit
             }
         }
 
+        private static List<MethodBase> _mouseCallers;
+
         /* Every method in the game's assembly whose IL calls a mouse-button read. A plain byte scan:
            any 0x28 (call) followed by a MemberRef token, resolved once per token and cached. A byte
            pattern that happens to look like a call can only resolve to the wrong method or fail —
@@ -259,6 +261,7 @@ namespace PrismLib.UI.Toolkit
         private static List<MethodBase> CallersOfMouseButtons(Assembly asm)
         {
             EnsureMouseMaps();
+            if (_mouseCallers != null) return _mouseCallers;   // reading every method takes long; the next mod to install reuses it
             var found = new List<MethodBase>();
             var resolved = new Dictionary<int, bool>();
             Type[] types;
@@ -295,6 +298,7 @@ namespace PrismLib.UI.Toolkit
                     }
                 }
             }
+            _mouseCallers = found;
             return found;
         }
 
