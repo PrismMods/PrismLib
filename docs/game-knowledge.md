@@ -80,10 +80,25 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   (`/System/Library/Fonts/AppleSDGothicNeo.ttc`) to the regular and bold fallback tables. Its
   autotest checks glyph presence, not label width. Verified 2026-11-06 (Facet Task 8, FontAsset
   HasCharacters in game). PrismLib.UI gets the fix when it moves onto Facet.
-- **ADOFAI 2.9.x builds do not run Unity 2022**, so the "2.9 = Unity 2022" pairing in
-  `../CLAUDE.md` is wrong, and Prism's UI Toolkit windows support 3.x (Unity 6) only. Stated by the
-  user 2026-11-06; expected, and part of the plan. The Unity 2022 font notes stay, unverified, for
-  other games.
+- **Which Unity each game version runs** (read from each build's `globalgamemanagers`, 2026-12-22):
+  2.0-2.1 = 2021.2, 2.2-2.5 = 2021.3, **2.6.0-2.9.8 = 2022.3** (2.6.0 2022.3.3f1, 2.9.8 2022.3.62f2),
+  3.x = 6000.x (3.3.1 6000.3.10f1). An earlier note here said 2.9.x doesn't run Unity 2022; that was wrong.
+  Facet and PrismLib.UI name nothing that 2022.3 lacks (metadata check, 2.6.0 up); 2021 lacks
+  `Painter2D` and the public `FontAsset.CreateFontAsset(path)`, so their windows can't draw before 2.6.0.
+- **What 2.x lacks or does differently** (metadata and IL of 2.6.0-3.4.0, 2026-12-22):
+  - `LevelEvent.Encode(bool)` returns a JSON fragment string on 2.x, a Dictionary on 3.x.
+  - `ffxPlusBase.StartEffect()` takes no argument on 2.x, `StartEffect(scrPlanet)` on 3.x; its
+    `Decode`/`floors`/`floorID` and `TextureManager` came after 2.9.0.
+  - `scrController.tileSize` and `PropertyInfo.affectsPath` came in 2.9.8 (before: the constant 1.5, and
+    `affectsFloors`); `scrCamera.instance` is a field on 2.x, a property from 3.1.
+  - `skipUpdate`, `furthestPlanet`: 3.1. Particles, `CheckIfShown`, `useRTCam`, `scrDecoration.parentFloor`: 2.8.
+  - `scrCamera` `frompos`/`pos`/`topos` are Vector3 on 2.x, Vector2 on 3.x. File dialogs: `SFB.StandaloneFileBrowser`
+    (firstpass) on 2.x, `UnityFileDialog` on 3.x. The three `Persistence` autoplay prefs: 3.3.
+  - Mono compiles a method whole: one member the build lacks fails every call of it, so put each in its own
+    `[MethodImpl(NoInlining)]` method behind a check.
+- **A tile range in an event** (`startTile`/`endTile`, `Tuple<int, TileRelativeTo>`; `scnGame.IDFromTile`, IL 3.4.0):
+  ThisTile = `e.floor + v`, Start = `v`, End = `floors.Count - 1 + v`, clamped. Inserting tiles must move Start and
+  End values; the game's `OffsetFloorIDsInEvents` moves only `e.floor`.
 - **Unity stops a `WebCamTexture` on every scene change** (`AVCaptureSession stopRunning` called
   from `UnityPlayer` on the main thread). Marking it `HideFlags.DontUnloadUnusedAsset` does not
   prevent it. `Play()` is synchronous on the main thread: about 0.9–1.2 s for the first start,

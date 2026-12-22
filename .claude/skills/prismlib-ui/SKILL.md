@@ -28,8 +28,8 @@ description: "PrismLib.UI on Facet: what moved to Facet, hosts and colours, widg
   theme clipping, cursors, wheel, undo, Escape) now live in `../Facet/CLAUDE.md`, where Facet's
   rules keep them. Read it before touching a window's layout, fonts, scrolling or input.
 
-Runtime UI Toolkit is Unity 6 only (3.x builds; see `docs/game-knowledge.md` for the 2.9 note), and
-styling is inline C#, never USS/UXML. Everything about how Facet-built windows behave is in
+Runtime UI Toolkit windows are used on 3.x (Unity 6); 2.6.0-2.9.8 run Unity 2022.3 and have every API
+Facet needs, but no window has been drawn there yet (`docs/game-knowledge.md`, "Which Unity"). Styling is inline C#, never USS/UXML. Everything about how Facet-built windows behave is in
 `../Facet/CLAUDE.md`. Landmines specific to PrismLib.UI:
 
 - **The first Prism window drawn in a session costs ~85 ms more than any after it** — first run of
