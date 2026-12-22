@@ -194,6 +194,16 @@ Topaz's key limiter lets Alt chords through while its menu is open.
   that run), though it is the same mechanism. Re-signing identical content gives the identical
   cdhash. CamDisplay's DEBUG self-test re-patches (undo + apply) on every run; under ad
   hoc that silently dropped the grant each time.
+- **Which grant counts depends on how the game starts** (verified 2026-12-18 on 3.4.0 r150 and
+  2.9.8 r136): started by Steam (launch options, run.sh), the game is Steam's child and macOS
+  judges Input Monitoring by Steam's grant, so the game's own signature does not matter; started
+  through LaunchServices (`open`, CamDisplayLaunch, Celestine's "Play without Steam") it is its own
+  responsible process and its own grant must fit its signature. A cert-signed 3.4.0 under a grant
+  made for 7th Beat's signature: no error from Steam, `NOT_PERMITTED` via `open`. Steam's SkyHook
+  builds (2.9.8, 3.x) share 7th Beat's requirement; 1.16.0 (ad hoc) and 1.8.0 (unsigned, bundle id
+  `com.7thbeat.adofaimac`) have no SkyHook and never ask. Celestine Client (branch `stable-signing`)
+  signs every build it switches in with the CamDisplay certificate; then 3.4.0 → 1.8.0 → 3.4.0 and
+  2.9.8 kept one grant, and an ad hoc 2.9.8 was refused without losing it.
 - UMMInstall sets Steam's launch options to `"<game>/setup_helper.sh" %command%` (an arm64
   re-exec plus the MelonLoader `DYLD_INSERT_LIBRARIES`), not MelonLoader's own
   `melonloader-launch.sh`. Anything that wraps the launch goes in front of whichever is there.
