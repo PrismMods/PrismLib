@@ -45,7 +45,7 @@ done
 [ -f "$GAME/MelonLoader/net472/0Harmony.dll" ] && ln -sf "$GAME/MelonLoader/net472/0Harmony.dll" "$WORK/refs/"
 # The loaders too: the field layout below reaches the mod's entry classes, which hold a ModEntry or a
 # MelonLoader type.
-for f in "$GAME/MelonLoader/net472/MelonLoader.dll" "$GAME/UserLibs/UnityModManager.dll" "$MANAGED/UnityModManager/UnityModManager.dll"; do
+for f in "$GAME"/celestine/{0Harmony,MelonLoader,UnityModManager}.dll "$GAME/MelonLoader/net472/MelonLoader.dll" "$GAME/UserLibs/UnityModManager.dll" "$MANAGED/UnityModManager/UnityModManager.dll"; do
     [ -f "$f" ] && ln -sf "$f" "$WORK/refs/"
 done
 
