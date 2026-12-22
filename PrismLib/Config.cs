@@ -65,6 +65,8 @@ namespace PrismLib
 
         public static void SetBool(string key, bool value) => Set(key, value ? "1" : "0");
 
+        private static bool _unreadable;
+
         private static void Load()
         {
             if (_values != null) return;
@@ -79,18 +81,24 @@ namespace PrismLib
                     if (eq > 0) _values[line.Substring(0, eq)] = line.Substring(eq + 1);
                 }
             }
-            catch (Exception e) { Prism.Log("PrismLib: settings unreadable: " + e.Message); }
+            catch (Exception e)
+            {
+                _unreadable = true;   // a save now would drop every key this run never read
+                Prism.Log("PrismLib: settings unreadable, changes stay in memory this run: " + e.Message);
+            }
         }
 
         private static void Save()
         {
             string path = FilePath;
-            if (path == null) return;
+            if (path == null || _unreadable) return;
             try
             {
                 var lines = new List<string>();
                 foreach (var kv in _values) lines.Add(kv.Key + "=" + kv.Value);
-                File.WriteAllLines(path, lines.ToArray());
+                string tmp = path + ".tmp";   // whole file, then swap: a crash mid-write keeps the old one
+                File.WriteAllLines(tmp, lines.ToArray());
+                if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
             }
             catch (Exception e) { Prism.Log("PrismLib: settings unwritable: " + e.Message); }
         }
