@@ -57,7 +57,11 @@ namespace PrismLib.UI.Toolkit
         public static TextField TextArea(VisualElement c, string label, bool required, int max, float height, Action<string> live)
         {
             Label(c, label, required);
-            var f = new TextField { maxLength = max, multiline = true, verticalScrollerVisibility = ScrollerVisibility.Auto };
+            var f = new TextField { maxLength = max, multiline = true };
+            // Not the verticalScrollerVisibility setter: Unity 2022 (ADOFAI 2.6 to 2.9.8) has only this.
+#pragma warning disable 618
+            f.SetVerticalScrollerVisibility(ScrollerVisibility.Auto);
+#pragma warning restore 618
             f.style.height = height;
             f.style.whiteSpace = WhiteSpace.Normal;   // Normal (or PreWrap) is what makes the inner view scroll vertically
             return Box(c, f, live);

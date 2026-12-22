@@ -164,7 +164,8 @@ namespace PrismLib.UI.Toolkit
             // UI Toolkit's own reads go through this wrapper — exempt all of it, so the windows the
             // gate protects still receive their clicks and wheel.
             int exempted = 0;
-            var uitk = Type.GetType("UnityEngine.UIElements.DefaultEventSystem+LegacyInputProcessor+Input, UnityEngine.UIElementsModule");
+            var uitk = Type.GetType("UnityEngine.UIElements.DefaultEventSystem+LegacyInputProcessor+Input, UnityEngine.UIElementsModule")
+                ?? Type.GetType("UnityEngine.UIElements.DefaultEventSystem+Input, UnityEngine.UIElementsModule");   // before Unity 6
             if (uitk != null)
                 foreach (var m in uitk.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly))
                 {
