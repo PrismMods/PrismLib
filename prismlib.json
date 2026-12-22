@@ -1,14 +1,14 @@
 {
-    "version": "1.1.2.0",
-    "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.2.0/PrismLib.dll",
-    "sha256": "1e72ce88051dda36fcdace42e3d34386fe9faa7e0fb517e2d3db339efccda856",
+    "version": "1.1.3.0",
+    "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.3.0/PrismLib.dll",
+    "sha256": "1a1209a5e6f6afac404d85a1e7579432a695176bb3114bfa3f8b90b55428420d",
     "ui": {
-        "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.2.0/PrismLib.UI.dll",
-        "sha256": "0422eff40a67e7708b08a87016b79e36af92256018f026a462946a2160e43084"
+        "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.3.0/PrismLib.UI.dll",
+        "sha256": "c0d89d2779d0fffc6e6f25f1b48daf8e04113cadfdf5e17d6b21a435c95451e1"
     },
     "facet": {
         "name": "Facet.0.2.dll",
-        "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.2.0/Facet.0.2.dll",
-        "sha256": "31d1550d03ffcba884bf21852bc8838fa1c4aabf1b580b271631fea365e2606e"
+        "url": "https://github.com/PrismMods/PrismLib/releases/download/v1.1.3.0/Facet.0.2.dll",
+        "sha256": "268e37f2dc60d832651cde1d488e5dd51834bb557d6e173c7650a2c17da487bf"
     }
 }
