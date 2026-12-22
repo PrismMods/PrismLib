@@ -33,7 +33,7 @@ namespace PrismLib.UI.Toolkit
                 Facet.Words.OnRelabel(b, () => b.text = Words.Own(label));
                 w.TitleBarRight.Insert(0, b);
                 SuiteChrome.Plain(b);
-                b.style.marginRight = 6f;
+                b.style.marginRight = idea ? 6f : 0f;   // Report stands as far from the arrows as Close does
                 Facet.Popup form = null;
                 b.clicked += () => form = Facet.Popup.Open(b, c => Build(c, a, b, () => form?.Close(), idea));
             }

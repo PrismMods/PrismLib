@@ -127,8 +127,12 @@ namespace PrismLib.UI.Toolkit
             Paint.Look(b, Facet.Theme.For(b).Looks.Button);
             b.style.width = StyleKeyword.Auto;
             b.style.height = ControlHeight;
+            // A button's own padding above its text pushes the text low at this fixed height.
+            b.style.paddingTop = 0f;
+            b.style.paddingBottom = 0f;
             b.style.paddingLeft = 14f;
             b.style.paddingRight = 14f;
+            b.style.unityTextAlign = TextAnchor.MiddleCenter;
             b.style.fontSize = Facet.Theme.For(b).Sizes.Body;
         }
 
