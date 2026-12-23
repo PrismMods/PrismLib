@@ -166,7 +166,8 @@ namespace PrismLib.UI.Toolkit
             if (_adapter.MasterIcon.HasValue)
             {
                 PinPower(window, master, _adapter.MasterIcon.Value, _adapter.Key("suite.power", "Turn the mod on or off"),
-                    _adapter.Key("suite.power.off", "Turn off"), _adapter.Key("suite.power.on", "Turn on"));
+                    _adapter.Key("suite.power.off", "Turn off"), _adapter.Key("suite.power.on", "Turn on"),
+                    _adapter.Key("suite.power.confirm", "Click again to turn off"));
                 return;
             }
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
@@ -199,7 +200,7 @@ namespace PrismLib.UI.Toolkit
 
         // The master switch as a power button pinned under the rail's list ("menu-master"), red while off. It sits in the
         // rail's own hierarchy, so the compact strip keeps it and a rail rebuild (which clears the list) leaves it.
-        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon, string tip, string off, string on)
+        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon, string tip, string off, string on, string confirm)
         {
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
             if (rail == null) return;
@@ -227,13 +228,23 @@ namespace PrismLib.UI.Toolkit
             rail.hierarchy.Add(b);
             rail.contentContainer.style.paddingBottom = PowerHeight;   // the list scrolls clear of the button
             bool hover = false;
+            // One click must not stop the whole mod: the first arms the button (it lights and says so), the second within three
+            // seconds turns the mod off. Turning it back on is one click.
+            float armedUntil = 0f;
+            bool Armed() => master.Get() && Time.unscaledTime < armedUntil;
+            void Press()
+            {
+                if (!master.Get()) master.Set(true);
+                else if (Armed()) { armedUntil = 0f; master.Set(false); }
+                else armedUntil = Time.unscaledTime + 3f;
+            }
             void Paint()
             {
-                b.style.backgroundColor = master.Get() ? new Color(0f, 0f, 0f, hover ? 0.2f : 0.1f)
-                    : new Color(1f, 0.478f, 0.271f, hover ? 1f : 0.85f);
+                b.style.backgroundColor = master.Get() && !Armed() ? new Color(0f, 0f, 0f, hover ? 0.2f : 0.1f)
+                    : new Color(1f, 0.478f, 0.271f, Armed() ? 0.55f : hover ? 1f : 0.85f);
                 glyph.style.unityBackgroundImageTintColor = new Color(1f, 1f, 1f, hover ? 0.9f : 0.6f);
                 word.style.color = new Color(1f, 1f, 1f, hover ? 0.9f : 0.6f);
-                string key = master.Get() ? off : on;
+                string key = Armed() ? confirm : master.Get() ? off : on;
                 if ((string)word.userData != key) { word.userData = key; Facet.Words.Label(word, key); }
                 word.style.display = b.layout.width >= 110f ? DisplayStyle.Flex : DisplayStyle.None;   // the folded rail has room for the icon alone
             }
@@ -242,8 +253,8 @@ namespace PrismLib.UI.Toolkit
             b.RegisterCallback<MouseLeaveEvent>(_ => { hover = false; Paint(); });
             b.RegisterCallback<FocusInEvent>(_ => { hover = true; Paint(); });
             b.RegisterCallback<FocusOutEvent>(_ => { hover = false; Paint(); });
-            b.RegisterCallback<ClickEvent>(_ => { master.Set(!master.Get()); Paint(); });
-            b.RegisterCallback<NavigationSubmitEvent>(e => { master.Set(!master.Get()); Paint(); e.StopPropagation(); });
+            b.RegisterCallback<ClickEvent>(_ => { Press(); Paint(); });
+            b.RegisterCallback<NavigationSubmitEvent>(e => { Press(); Paint(); e.StopPropagation(); });
             b.schedule.Execute(Paint).Every(250);   // the mod may flip it elsewhere (a self-test, a refused press)
         }
     }
