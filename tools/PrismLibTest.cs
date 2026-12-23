@@ -345,6 +345,19 @@ static class PrismLibTest
         Check(Math.Abs(cr[0] - 0.7f) < 1e-5 && Math.Abs(cr[2] - 0.25f) < 1e-5, "left kept, right clamped so 5% stays visible");
         Check(cr[1] == 0f && Math.Abs(cr[3] - 0.1f) < 1e-5, "negative crop clamps to 0");
 
+        Console.WriteLine("window sizes");
+        Func<List<int[]>, string> sizes = l => string.Join(" ", l.Select(x => x[0] + "x" + x[1]).ToArray());
+        var mac = new List<int[]> { new[] { 1920, 1200 }, new[] { 2560, 1600 }, new[] { 3024, 1890 } };
+        Check(sizes(WindowSizeMath.Extra(mac, null, 3024, 1824)) == "1280x720 1920x1080 2560x1440", "a MacBook gets the 16:9 sizes that fit, not 4K");
+        Check(sizes(WindowSizeMath.Extra(mac, null, 3840, 2160)) == "1280x720 1920x1080 2560x1440 3840x2160", "a size exactly as large as the screen fits");
+        Check(WindowSizeMath.Extra(mac, null, 0, 0).Count == 0, "an unknown screen adds nothing");
+        Check(WindowSizeMath.Extra(mac, "", 3024, 1824).Count == 0, "an empty list adds nothing");
+        Check(sizes(WindowSizeMath.Extra(mac, "1920x1200, 1280x720, 1280x720", 3024, 1824)) == "1280x720", "a size the game lists, or one written twice, is not repeated");
+        Check(sizes(WindowSizeMath.Parse("2880x1620, 2560 X 1440;1920\u00d71080")) == "2880x1620 2560x1440 1920x1080", "spaces, any separator, and x, X or \u00d7 all read");
+        Check(sizes(WindowSizeMath.Parse("3024x1701, 853x480")) == "3024x1702 854x480", "an odd side rounds up, as a Retina window does");
+        Check(sizes(WindowSizeMath.Parse("639x360, 640x359, 640x360")) == "640x360", "sizes the game would reset at startup are left out");
+        Check(sizes(WindowSizeMath.Parse("abc, 2560, x720, 99999999999x1, 1x99999999999, 1280x720")) == "1280x720", "garbage and huge numbers are skipped, the rest still reads");
+
         Console.WriteLine("words");
         // This exe stands in for a mod: its translator is owned by this assembly's name.
         string self = typeof(PrismLibTest).Assembly.GetName().Name;
