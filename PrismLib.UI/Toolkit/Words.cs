@@ -169,7 +169,7 @@ namespace PrismLib.UI.Toolkit
             { "Line numbers", "줄 번호" },
             { "Show [dbg] and [perf] lines", "[dbg] · [perf] 줄 보기" },
             { "Click the strip to add a stop.", "띠를 클릭하면 스톱이 추가됩니다." },
-            { "Stop colour", "스톱 색" },
+            { "Stop color", "스톱 색" },
             { "Position", "위치" },
             { "Add stop", "스톱 추가" },
             { "Remove stop", "스톱 제거" },
