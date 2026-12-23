@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PrismLib.UI.Toolkit
 {
-    /* Adds sizes to the game's own Resolution setting. The game lists Screen.resolutions, the display's
+    /* Adds sizes to the game's own Resolution setting, and can narrow it to one shape. The game lists Screen.resolutions, the display's
        full-screen modes, and a MacBook has no 16:9 one, so a window that fills a video frame could not be
        picked. The game still previews, applies and (through Unity) saves the size.
 
@@ -23,6 +23,10 @@ namespace PrismLib.UI.Toolkit
         /// The sizes to offer, as text ("1920x1080, 2560x1440"): PrismLib's window.sizes, copied in by each
         /// mod's bridge every frame. Null reads as the default list, "" as none.
         public static string List;
+
+        /// The one shape to list ("16:9"), the game's own sizes included: PrismLib's window.ratio, copied in with
+        /// List. Null or empty lists every shape.
+        public static string Ratio;
 
         public static void EnsureInstalled(string owner, Action<MethodBase, MethodInfo, string> patch)
         {
@@ -91,8 +95,12 @@ namespace PrismLib.UI.Toolkit
                 r.height = size[1];
                 all.Add(r);
             }
+            int added = all.Count - game.Length;
+            // The size in use stays, or the row would show the nearest one left as if it were picked. An empty list breaks the game.
+            var shown = all.FindAll(r => WindowSizeMath.Shown(r.width, r.height, Ratio) || (r.width == Screen.width && r.height == Screen.height));
+            if (shown.Count > 0) all = shown;
             LogOnce("WindowSizes: " + Screen.width + "x" + Screen.height + " " + Screen.fullScreenMode + ", display " + display.width + "x" + display.height
-                    + ", work area " + display.workArea.width + "x" + display.workArea.height + ", " + (all.Count - game.Length) + " size(s) added");
+                    + ", work area " + display.workArea.width + "x" + display.workArea.height + ", " + added + " size(s) added, " + all.Count + " listed");
             all.Sort((a, b) => a.width != b.width ? a.width.CompareTo(b.width) : a.height.CompareTo(b.height));
             return all.ToArray();
         }

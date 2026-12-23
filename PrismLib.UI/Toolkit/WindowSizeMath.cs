@@ -1,9 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace PrismLib.UI.Toolkit
 {
-    /* Which sizes WindowSizes adds to the game's resolution list. Free of Unity, like LayoutMath, so
+    /* Which sizes WindowSizes adds to the game's resolution list, and which of them all it shows. Free of Unity, like LayoutMath, so
        tools/PrismLibTest.cs checks it offline. A size is {width, height} in pixels. */
     internal static class WindowSizeMath
     {
@@ -37,6 +38,16 @@ namespace PrismLib.UI.Toolkit
             foreach (var s in Parse(text))
                 if (s[0] <= areaWidth && s[1] <= areaHeight && !Has(listed, s) && !Has(extra, s)) extra.Add(s);
             return extra;
+        }
+
+        /// Whether a size has the shape "16:9" names. 3% either way: a 21:9 screen is 2.37 to 2.4 wide, not 2.33,
+        /// while 16:10 (1.6) must stay clear of a notched Mac's 1.54 and of 5:3. No ratio, or garbage, lists everything.
+        public static bool Shown(int width, int height, string ratio)
+        {
+            string[] sides = (ratio ?? "").Split(':');
+            int w, h;
+            if (sides.Length != 2 || !int.TryParse(sides[0], out w) || !int.TryParse(sides[1], out h) || w <= 0 || h <= 0) return true;
+            return Math.Abs((double)width * h / ((double)height * w) - 1) <= 0.03;
         }
 
         private static bool Has(ICollection<int[]> sizes, int[] size)

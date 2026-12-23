@@ -114,7 +114,7 @@ static class PrismLibTest
         }
         Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "PrismLib" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page PrismLib in group Animation");
         Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
-        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates,Window", "PrismLib's page reads Display, Animation, Updates, Window");
+        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates,Window,Window", "PrismLib's page reads Display, Animation, Updates, Window");
         foreach (var q in new[] { "smooth", "scroll" })
         {
             found = false;
@@ -143,6 +143,27 @@ static class PrismLibTest
         if (win != null) win.Set("");
         cache.SetValue(null, null);   // as after a restart
         Check(win != null && (string)win.Get() == "" && Config.Get(Prism.WindowSizesKey) == "", "cleared stays cleared after a restart, not back to the default");
+        ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.WindowRatioKey);
+        SettingEntry shape = null; order.Clear();
+        foreach (var kv in Settings.Search("")) { order.Add(kv.Value.Id); if (kv.Value.Id == Prism.WindowRatioKey && kv.Key == "PrismLib") shape = kv.Value; }
+        Check(shape != null && shape.Kind == SettingKind.Enum && shape.Page == "PrismLib" && shape.Group == "Window", "aspect ratio is PrismLib's Enum, in the Window group");
+        Check(order.IndexOf(Prism.WindowSizesKey) >= 0 && order.IndexOf(Prism.WindowSizesKey) < order.IndexOf(Prism.WindowRatioKey), "it comes after window.sizes");
+        Check(shape != null && (int)shape.Get() == 0 && WindowSizeMath.Shown(1512, 982, Config.Get(Prism.WindowRatioKey)), "never set, it lists every shape");
+        bool ratiosRead = shape != null;
+        for (int i = 1; shape != null && i < shape.Options.Length; i++)
+        {
+            shape.Set(i);
+            ratiosRead &= (int)shape.Get() == i && Config.Get(Prism.WindowRatioKey) == shape.Options[i] && !WindowSizeMath.Shown(1000, 1000, shape.Options[i]);
+        }
+        Check(ratiosRead && shape.Options.Length == 5, "each ratio is stored as written, reads back, and filters");
+        if (shape != null) shape.Set(0);
+        Check(shape != null && (int)shape.Get() == 0 && WindowSizeMath.Shown(1512, 982, Config.Get(Prism.WindowRatioKey)), "back to All lists every shape");
+        Config.Set(Prism.WindowRatioKey, "5:4");
+        Check(shape != null && (int)shape.Get() == 0, "a ratio the row does not offer shows as All");
+        Config.Set(Prism.WindowRatioKey, "");
+        Words.Language = () => "ko";
+        Check(shape != null && Words.Own(shape.Label) != shape.Label && Words.Own(shape.Tooltip) != shape.Tooltip && Words.Own(shape.Options[0]) != shape.Options[0], "aspect ratio, its tooltip and All have Korean strings");
+        Words.Language = null;
         foreach (var q in new[] { "resolution", "16:9", "youtube" })
         {
             found = false;
@@ -291,7 +312,7 @@ static class PrismLibTest
             new SettingEntry { Id = "ui.scale", Kind = SettingKind.Float, Label = "UI scale", Get = () => 1.0 },
         });
         Check(Count(Settings.Of("Sapphire")) == 2, "an entry without a getter is dropped");
-        Check(Count(Settings.Search(null)) == 8, "an empty query returns everything from every mod (and PrismLib's own)");
+        Check(Count(Settings.Search(null)) == 9, "an empty query returns everything from every mod (and PrismLib's own)");
         var hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("bpm"));
         Check(hits.Count == 1 && hits[0].Key == "Sapphire", "search finds one setting and names its owner");
         Check(Count(Settings.Search("tempo")) == 1, "a keyword matches when the label does not");
@@ -302,7 +323,7 @@ static class PrismLibTest
         hits[0].Value.Set(true);
         Check(stored && (bool)hits[0].Value.Get(), "Get/Set round-trip through the owning mod");
         a.DescribeSettings(new SettingEntry[0]);
-        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 6, "re-describing replaces only that mod's entries");
+        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 7, "re-describing replaces only that mod's entries");
 
         Console.WriteLine("guards");
         Check(Guards.Major("2.9.8") == 2 && Guards.Major("3.4.0") == 3 && Guards.Major("10.1") == 10, "Major reads the leading integer");
@@ -379,6 +400,14 @@ static class PrismLibTest
         Check(sizes(WindowSizeMath.Parse("2880x1620, 2560 X 1440;1920\u00d71080")) == "2880x1620 2560x1440 1920x1080", "spaces, any separator, and x, X or \u00d7 all read");
         Check(sizes(WindowSizeMath.Parse("3024x1701, 853x480")) == "3024x1702 854x480", "an odd side rounds up, as a Retina window does");
         Check(sizes(WindowSizeMath.Parse("639x360, 640x359, 640x360")) == "640x360", "sizes the game would reset at startup are left out");
+        Func<string, string, string> shown = (ratio, text) => sizes(WindowSizeMath.Parse(text).FindAll(s => WindowSizeMath.Shown(s[0], s[1], ratio)));
+        Check(shown("16:9", "1920x1080, 1366x768, 3024x1702, 2560x1600, 2048x1330") == "1920x1080 1366x768 3024x1702", "16:9 lists 16:9 sizes, the slightly off ones too");
+        Check(shown("16:10", "2560x1600, 2294x1432, 1512x982, 1920x1080, 1280x768") == "2560x1600 2294x1432", "16:10 leaves out a notched Mac's 1.54 sizes and 5:3");
+        Check(shown("21:9", "2560x1080, 3440x1440, 3840x1600, 1920x1080") == "2560x1080 3440x1440 3840x1600", "21:9 covers every ultrawide, none of them exactly 21:9");
+        Check(shown("4:3", "1440x1080, 1024x768, 1280x1024") == "1440x1080 1024x768", "4:3 leaves out 5:4");
+        bool every = true;
+        foreach (var any in new[] { null, "", "all", "16:", "0:9", "16:0", "-16:9" }) every &= WindowSizeMath.Shown(1512, 982, any) && WindowSizeMath.Shown(1920, 1080, any);
+        Check(every, "no ratio, or one that does not read, lists everything");
         Check(sizes(WindowSizeMath.Parse("abc, 2560, x720, 99999999999x1, 1x99999999999, 1280x720")) == "1280x720", "garbage and huge numbers are skipped, the rest still reads");
 
         Console.WriteLine("words");

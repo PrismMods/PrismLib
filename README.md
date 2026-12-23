@@ -124,9 +124,10 @@ PrismLib also has a few settings of its own, stored in `settings.txt` beside `Pr
 frame-rate display shared by all Prism mods; **Animation duration (ms)**, the length of a standard
 transition in every Facet-built Prism window (0-400, default 120; 0 turns animation off);
 **Smooth scrolling** (`scroll.smooth`, default on), which makes those windows glide to where the mouse
-wheel sends them instead of jumping; and **Extra window sizes** (`window.sizes`), the sizes added to the
+wheel sends them instead of jumping; **Extra window sizes** (`window.sizes`), the sizes added to the
 game's own Resolution setting when they fit the screen. The default list holds the common 16:9 sizes, which
-a Mac's own list lacks; an empty list adds none.
+a Mac's own list lacks; an empty list adds none. **Aspect ratio** (`window.ratio`, default all) narrows that
+Resolution setting to sizes of one shape.
 
 ## PrismLib.UI
 

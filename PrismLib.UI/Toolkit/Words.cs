@@ -196,6 +196,9 @@ namespace PrismLib.UI.Toolkit
             { "Restart later", "나중에 다시 시작" },
             { "Window", "창" },
             { "Extra window sizes", "추가 창 크기" },
+            { "Aspect ratio", "화면 비율" },
+            { "All", "전체" },
+            { "Lists only sizes of this shape in the game's Resolution setting. The size in use always stays listed.", "게임의 해상도 설정에 이 비율의 크기만 표시합니다. 지금 쓰는 크기는 항상 표시됩니다." },
             { "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube.", "화면에 맞는 크기를 게임의 해상도 설정에 추가합니다. 2880x1620처럼 원하는 크기를 더하거나, 비우면 추가하지 않습니다. 유튜브 녹화에는 16:9 크기가 좋습니다." },
         };
     }

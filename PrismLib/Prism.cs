@@ -87,6 +87,11 @@ namespace PrismLib
         /// What a missing window.sizes means. PrismLib.UI holds the same text (WindowSizeMath.Default); it cannot see this one.
         public const string WindowSizesDefault = "1280x720, 1920x1080, 2560x1440, 3840x2160";
 
+        /// The one shape the Resolution setting lists, as text ("16:9"); missing or empty means every shape.
+        /// Bridges copy it into WindowSizes.Ratio beside the sizes.
+        public const string WindowRatioKey = "window.ratio";
+        private static readonly string[] Ratios = { "All", "16:9", "16:10", "21:9", "4:3" };
+
         private static bool _ownDescribed;
 
         private static void DescribeOwnSettings()
@@ -139,6 +144,16 @@ namespace PrismLib
                     Order = int.MinValue + 4,
                     Get = () => Config.Get(WindowSizesKey, WindowSizesDefault),
                     Set = v => Config.Set(WindowSizesKey, Convert.ToString(v, CultureInfo.InvariantCulture)),
+                },
+                new SettingEntry
+                {
+                    Id = WindowRatioKey, Kind = SettingKind.Enum, Label = "Aspect ratio", Page = "PrismLib", Group = "Window",
+                    Tooltip = "Lists only sizes of this shape in the game's Resolution setting. The size in use always stays listed.",
+                    Keywords = new[] { "resolution", "window", "filter", "shape", "widescreen", "ultrawide", "16:9" },
+                    Order = int.MinValue + 5,
+                    Options = Ratios,
+                    Get = () => Math.Max(0, Array.IndexOf(Ratios, Config.Get(WindowRatioKey))),
+                    Set = v => { int i = Convert.ToInt32(v); Config.Set(WindowRatioKey, i > 0 && i < Ratios.Length ? Ratios[i] : ""); },
                 },
             });
         }
