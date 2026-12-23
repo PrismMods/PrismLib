@@ -235,14 +235,15 @@ namespace PrismLib.UI.Toolkit
             var shown = q.Length > 0 ? Find(q) : _rows.FindAll(e => e.Page == page);
 
             /* One form per run of rows with one owner: the run builds under that owner's words, so
-               its card titles come from its own table too. Each group is a card; in a search each
-               hit's card is headed "owner · page · group". */
+               its card titles come from its own table too. They go in translated already: under Quartz
+               Facet asks Quartz's table, which lacks our words. Each group is a card; in a search
+               each hit's card is headed "owner · page · group". */
             for (int i = 0; i < shown.Count;)
             {
                 string owner = shown[i].Row.Owner;
                 var run = new List<Facet.Field>();
                 for (; i < shown.Count && shown[i].Row.Owner == owner; i++)
-                    run.Add(Field(shown[i], q.Length > 0 ? Head(shown[i]) : shown[i].Row.Group));
+                    run.Add(Field(shown[i], q.Length > 0 ? Head(shown[i]) : shown[i].Shown.Group));
                 Words.As(owner, () => Facet.Form.Build(_body, run, o => o.Cards = true));
             }
 
