@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# A mod vendors bootstrap/*.cs verbatim (PrismBootstrap.cs, PrismGate.cs, PrismSettingRows.cs): every copy named here must
-# be byte-identical to this repo's file of the same name. Change the file here and copy it over.
+# A mod vendors bootstrap/*.cs verbatim (PrismBootstrap.cs, PrismGate.cs, PrismSettingRows.cs,
+# PrismModHost.cs): every copy named here must be byte-identical to this repo's file of the same name.
+# Change the file here and copy it over.
 #
 #   tools/check-vendored.sh <copy>...
 set -euo pipefail
