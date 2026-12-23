@@ -26,7 +26,7 @@ namespace PrismLib.UI.Toolkit
             for (int i = 0; i < 4; i++) _fcrop[i] = null;
             _cropBtn = null; _cropDot = null;
             if (f.T.SetCrop == null || f.T.GetCrop == null) return;
-            _cropBtn = SwitchRow("Crop", "layout-crop", () => _cropMode = !_cropMode, out _cropDot);
+            _cropBtn = SwitchRow("Crop by dragging", "layout-crop", () => _cropMode = !_cropMode, out _cropDot);
             _cropBtn.style.marginTop = 2f * _pt.Sizes.Gap;
             string[] names = { "Crop left %", "Crop bottom %", "Crop right %", "Crop top %" };
             for (int i = 0; i < 4; i++)

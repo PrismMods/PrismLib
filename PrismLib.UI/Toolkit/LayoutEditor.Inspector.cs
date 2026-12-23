@@ -422,7 +422,7 @@ namespace PrismLib.UI.Toolkit
                 _anchorCells[i] = cell;
             }
             if (f.T.SetAnchorClosest != null)
-                _closestBtn = SwitchRow("Closest", "layout-closest", () =>
+                _closestBtn = SwitchRow("Nearest anchor", "layout-closest", () =>
                 {
                     BeginGesture(f);
                     Guard(f, () => { f.T.SetAnchorClosest(!f.T.GetAnchorClosest()); return true; }, false);

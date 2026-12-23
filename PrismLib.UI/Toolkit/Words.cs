@@ -113,6 +113,8 @@ namespace PrismLib.UI.Toolkit
             { "Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", "끌어서 이동 · 모서리를 끌어 크기 조절 · Alt: 스냅 끄기 · Ctrl+Z: 되돌리기" },
             { "Drag to move · drag a corner to resize · ⌥: no snapping · ⌘Z: undo", "끌어서 이동 · 모서리를 끌어 크기 조절 · ⌥: 스냅 끄기 · ⌘Z: 되돌리기" },
             { "Closest", "가장 가까운 곳" },
+            { "Nearest anchor", "가장 가까운 기준점" },
+            { "Crop by dragging", "끌어서 자르기" },
             { "X position", "X 위치" },
             { "Y position", "Y 위치" },
             { "Size", "크기" },
