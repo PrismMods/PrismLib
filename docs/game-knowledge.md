@@ -230,6 +230,31 @@ Ctrl chords (Ctrl+S saves the level, Ctrl+Z undoes, Ctrl+C/V copy and paste), an
 On macOS read the letter through `MacKeys` (Unity drops letters under Option; see `../CLAUDE.md`).
 Topaz's key limiter lets Alt chords through while its menu is open.
 
+## Window size and the Resolution setting
+
+IL of 3.4.0, and measured in game on a MacBook Pro 14" (2x, notch) with a probe mod, 2026-12-24.
+
+- **The list is `Screen.resolutions` grouped by size** (`SettingsMenu.get_resolutions`), so it holds the
+  display's full-screen modes only. A MacBook has no 16:9 one: ten sizes, all 1.54 to 1.60 wide. The
+  window itself takes any size (`Screen.SetResolution`), exact to the pixel, except that an odd height is
+  rounded up. Sizes are pixels, not points; a windowed title bar is 56 px on top.
+- **Picking:** left/right only previews. The choice sits in `PauseSettingButton.CachedValue` until Enter
+  calls `SetResolution`. The game finds it again by comparing whole `Resolution` values, refresh rate
+  included, and keeps a `resolutionIndex` into the list (-100 = nothing picked, read the real window), so
+  a patch that changes the list must reset both or the game reads outside it. A list of one size is fine.
+- A window whose size is not in the list shows as the nearest one that is (`NearestResolution`).
+- `Screen.mainWindowDisplayInfo` is in pixels: display 3024x1890 (without the notch strip), `workArea`
+  3024x1888 with the Dock hidden. A window larger than that is not shrunk; it hangs off three sides.
+- Full screen is always borderless. At a 16:9 size it shows black bars above and below, unstretched, and
+  the mouse lines up.
+- The game saves no size. Unity does, in `com.7thbeat.adofai` (`Screenmanager Resolution Width/Height`,
+  `Fullscreen mode` 3 = windowed, `Window Position X/Y`), and restores it at launch. `defaults write` with
+  the game closed and `-screen-width/-screen-height` both work. No scene change re-applies a size.
+- **A HUD placed in pixels must be placed again when `Screen.width/height` changes**, and must not be saved
+  from its position before that: Quartz's overlays did, and a resize followed by a quit moved every one of
+  them by the ratio of the two sizes.
+- The window cannot be dragged to a size (`resizableWindow` = 0).
+
 ## macOS
 
 - **The camera needs two things the stock game lacks** (CamDisplay spec, "macOS camera access"):
@@ -289,6 +314,9 @@ Topaz's key limiter lets Alt chords through while its menu is open.
 
 ## Testing without a human
 
+- **Simulated key presses barely reach the game's async input** (2026-12-24, computer use): a held arrow
+  read as down on 190 frames of `UnityEngine.Input` but on 8 of the game's `RDInput`, with no input gate up.
+  Real keys work. Drive the game's own code from a probe mod instead of concluding that a key is dead.
 - **DEBUG-only self-tests** that log PASS/FAIL and then call `Application.Quit()`: CamDisplay's
   `Dev/SelfTest.cs` (armed by a `selftest` file in its data folder) and PrismLib's
   `tools/LayoutProbe/AutoTest.cs` (an `autotest` file). Launch with `open steam://rungameid/977950`,
