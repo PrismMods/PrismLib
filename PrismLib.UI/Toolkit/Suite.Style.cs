@@ -139,9 +139,10 @@ namespace PrismLib.UI.Toolkit
             s.CardWidth = 168f;
 
             var k = t.Looks;
-            // No outlines: a control is its fill. Only focus draws one.
+            // No outlines: a control is its fill. Focus draws one, and so does the picked one of a row of choices, whose
+            // tinted fill alone is too near the others' (1.1:1 in Sapphire's blue) to tell it by.
             k.Button = new Look { Bg = Role.RowHover, Text = Role.Text, HoverBg = Role.RowAlt, PressedBg = Role.Line,
-                SelectedBg = Role.PanelBorder, SelectedText = Role.Text, FocusBorder = Role.Focus };
+                SelectedBg = Role.PanelBorder, SelectedBorder = Role.Accent, SelectedText = Role.Text, FocusBorder = Role.Focus };
             k.DangerButton = new Look { Bg = Role.RowHover, Text = Role.Danger, HoverBg = Role.RowAlt, PressedBg = Role.Line,
                 SelectedBg = Role.Danger, SelectedText = Role.AccentText, FocusBorder = Role.Focus };
             k.FlatButton = new Look { Text = Role.Text, FocusBorder = Role.Focus };
