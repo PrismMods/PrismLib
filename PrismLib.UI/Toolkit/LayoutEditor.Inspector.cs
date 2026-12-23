@@ -293,7 +293,16 @@ namespace PrismLib.UI.Toolkit
                 Ui.SetRadius(grip, 1f);
                 slide.Fill.Add(grip);
                 slide.Grip = grip;
-                row.Insert(0, slide.Fill);
+                // The name is drawn twice: in the row's ink under the fill, and in the fill's ink inside it, cut off where the
+                // fill ends. An accent fill takes the accent's ink (dark on Topaz's amber), which the row's dark ground cannot.
+                slide.Fill.style.overflow = Overflow.Hidden;
+                var over = Ui.Text(says ?? label, slide.Fill, sz.Body, _pt[fill == Facet.Role.Accent ? Facet.Role.AccentText : Facet.Role.Text]);
+                over.pickingMode = PickingMode.Ignore;
+                over.style.position = Position.Absolute;
+                over.style.left = sz.Line + sz.Pad; over.style.top = 0f; over.style.bottom = 0f;
+                over.style.unityTextAlign = TextAnchor.MiddleLeft;
+                over.style.whiteSpace = WhiteSpace.NoWrap;
+                row.Insert(1, slide.Fill);   // over the name, under the number
                 row.RegisterCallback<GeometryChangedEvent>(_ => slide.Set(slide.Value));
 
                 bool held = false;
