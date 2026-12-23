@@ -151,6 +151,44 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   anything that centres the label from its measured width must pick which text it measures.
   Setting those two fields on the next floor makes the indicator show in any level, for a test.
   Verified 2026-12-23 (Topaz probe in `scnLevelSelect` and `scnGame` 1-1).
+## Level events (custom charts)
+
+Read from the 3.4.0 IL on 2026-12-23 while converting a chart; none of it run under a debugger.
+
+- **A new MoveCamera first jumps the running one to its end.** `ffxCameraPlus.StartEffect` calls
+  `Kill(complete: true)` on the static X/Y tween when the event sets a position or a `relativeTo`
+  (rotation and zoom tweens the same, each only when its field is set). Overlapping camera moves
+  therefore snap; a chain of glides must have each one finish before the next starts. `MoveTrack`
+  (`ffxMoveFloorPlus`) kills a floor's running tweens the same way.
+- **Events fire by song time, checked once a frame.** `scrVfxPlus.Update` starts each effect when
+  `songposition_minusi >= startTime` (`startTime` = floor `entryTime` + angle offset in beats of
+  that floor), only after `hasSongStarted`; nothing makes up for a late frame. Song position 0 is
+  the first tile's entry, where the countdown starts (`GetCountdownTime(i)` is position `i` beats;
+  whether `i` starts at 0 was not checked): `scrLevelMaker.CalculateFloorEntryTimes`
+  puts the second tile's entry `countdownTicks - 1` beats plus the first tile's own angle later, and
+  the planet circles the first tile all that time. **Nothing can be timed before position 0:**
+  `scnGame.PrepVfx` calls `ScrubToTime(0)` while the level loads, which starts every effect whose
+  `startTime <= 0` and, if it also ends by 0, finishes it on the spot (`Kill(complete)`). A
+  first-tile event with a negative angle offset is therefore already over when the level appears
+  (user saw exactly that on 2026-12-23: a countdown spin built from them never turned); to animate
+  through the countdown, start on the first tile at a small positive angle offset. Only a floor's
+  `veryEarlyEffects` go through
+  `StartEffectWithOffset` (a `DelayedCall` from the hit).
+- **AnimateTrack hides a tile after the NEXT tile is entered.** `ffxFloorDisappearPlus.SetStartTime`:
+  next floor's `entryTime` + `beatsBehind`; appearing (`ffxFloorAppearPlus`) is the tile's own
+  `entryTime` - `beatsAhead` (doubled for Drop/Rise, never before position 0). Beats are of that
+  tile's own BPM, not the event's. The last tile is never hidden. The animation lasts half a beat of
+  that BPM, 0.5 s at most (Drop/Rise: all of `beatsAhead`), so on very fast tiles it is instant.
+- **Free camera is really free.** After a `Tile`/`Global`/`LastPosition` MoveCamera
+  (`SetToFreeMode`) nothing follows the planet: `UpdateFollowCam` and the `topos` write in
+  `scrController.PlayerControl_Update` are both gated on `followMode`.
+- **Twirl icon colour is turn size, not direction.** `scrFloor.UpdateIconSprite`: red when the
+  planet turns less than 180 degrees on that tile (after the twirl), blue otherwise (a 0-degree
+  turn counts as 360); a midspin twirl is red. The icon is mirrored while `isCCW`.
+- **MoveTrack turns and scales each tile about its own centre**, to `startRot + rotationOffset`
+  (positive = counter-clockwise); offsets, rotation and scale are absolute against the tile's
+  original state, not added to the last event.
+
 ## Loaders
 
 - **Load order under MelonLoader:** `UserLibs/*.dll` (PrismLib.UI included), then `Plugins/`
