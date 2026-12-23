@@ -165,7 +165,8 @@ namespace PrismLib.UI.Toolkit
             if (master == null) return;
             if (_adapter.MasterIcon.HasValue)
             {
-                PinPower(window, master, _adapter.MasterIcon.Value, _adapter.Key("suite.power", "Turn the mod on or off"));
+                PinPower(window, master, _adapter.MasterIcon.Value, _adapter.Key("suite.power", "Turn the mod on or off"),
+                    _adapter.Key("suite.power.off", "Turn off"), _adapter.Key("suite.power.on", "Turn on"));
                 return;
             }
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
@@ -198,7 +199,7 @@ namespace PrismLib.UI.Toolkit
 
         // The master switch as a power button pinned under the rail's list ("menu-master"), red while off. It sits in the
         // rail's own hierarchy, so the compact strip keeps it and a rail rebuild (which clears the list) leaves it.
-        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon, string tip)
+        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon, string tip, string off, string on)
         {
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
             if (rail == null) return;
@@ -217,6 +218,12 @@ namespace PrismLib.UI.Toolkit
             glyph.style.height = 22f;
             glyph.style.backgroundImage = new StyleBackground(icon);
             b.Add(glyph);
+            // What a click does, in words beside the icon: one click stops the whole mod, and an icon alone does not say so.
+            b.style.flexDirection = FlexDirection.Row;
+            var word = new Label { name = "menu-master-word", pickingMode = PickingMode.Ignore };
+            word.style.marginLeft = 8f;
+            word.style.fontSize = 13f;
+            b.Add(word);
             rail.hierarchy.Add(b);
             rail.contentContainer.style.paddingBottom = PowerHeight;   // the list scrolls clear of the button
             bool hover = false;
@@ -225,6 +232,10 @@ namespace PrismLib.UI.Toolkit
                 b.style.backgroundColor = master.Get() ? new Color(0f, 0f, 0f, hover ? 0.2f : 0.1f)
                     : new Color(1f, 0.478f, 0.271f, hover ? 1f : 0.85f);
                 glyph.style.unityBackgroundImageTintColor = new Color(1f, 1f, 1f, hover ? 0.9f : 0.6f);
+                word.style.color = new Color(1f, 1f, 1f, hover ? 0.9f : 0.6f);
+                string key = master.Get() ? off : on;
+                if ((string)word.userData != key) { word.userData = key; Facet.Words.Label(word, key); }
+                word.style.display = b.layout.width >= 110f ? DisplayStyle.Flex : DisplayStyle.None;   // the folded rail has room for the icon alone
             }
             Paint();
             b.RegisterCallback<MouseEnterEvent>(_ => { hover = true; Paint(); });
