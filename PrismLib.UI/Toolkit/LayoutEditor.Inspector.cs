@@ -252,13 +252,19 @@ namespace PrismLib.UI.Toolkit
            one undo step a drag. The fill is the theme's slider fill, and runs the row's whole width. */
         private sealed class Slide
         {
-            public VisualElement Row, Fill, Grip, Name;
+            public VisualElement Row, Fill, Grip, Name, Number;
             public Func<float> Min, Max;
             public float Value;
+            // The track ends where the number begins: a fill under the number would put the row's ink on the accent.
+            public float Span()
+            {
+                float w = Row.layout.width, x = Number == null ? float.NaN : Number.layout.xMin;
+                return float.IsNaN(x) || x <= 0f ? w : x;
+            }
             public void Set(float v)
             {
                 Value = v;
-                float w = Row.layout.width, lo = Min(), hi = Max();
+                float w = Span(), lo = Min(), hi = Max();
                 if (float.IsNaN(w) || w <= 0f || hi <= lo) return;
                 float end = Mathf.Max(6f, Mathf.Clamp01((v - lo) / (hi - lo)) * w);
                 Fill.style.width = end;
@@ -309,8 +315,8 @@ namespace PrismLib.UI.Toolkit
                 Action<Vector2> to = at =>
                 {
                     var f = _selected;
-                    float w = row.layout.width, lo = min(), hi = max();
-                    if (f == null || w <= 0f || hi <= lo) return;
+                    float w = slide.Span(), lo = min(), hi = max();
+                    if (f == null || float.IsNaN(w) || w <= 0f || hi <= lo) return;
                     float v = lo + Mathf.Clamp01(row.WorldToLocal(at).x / w) * (hi - lo);
                     v = Mathf.Clamp(Mathf.Round(v / step) * step, lo, hi);
                     Guard(f, () => { apply(v); return true; }, false);
@@ -381,6 +387,7 @@ namespace PrismLib.UI.Toolkit
                 else if (e.keyCode == KeyCode.Escape) { cancelled = true; if (shown != null) tf.SetValueWithoutNotify(shown); }
             });
             row.Add(tf);
+            if (slide != null) slide.Number = tf;
             return tf;
         }
 
