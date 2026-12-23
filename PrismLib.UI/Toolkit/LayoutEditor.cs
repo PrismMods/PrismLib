@@ -72,7 +72,12 @@ namespace PrismLib.UI.Toolkit
             if (_layer == null || done.panel == null) return;
             float w = done.layout.width, h = done.layout.height, W = _layer.layout.width, H = _layer.layout.height;
             if (float.IsNaN(w) || w <= 0f || float.IsNaN(W) || W <= 0f) return;
-            float right = W - w - 24f, mid = (W - w) / 2f, low = H - h - 40f;   // over the hint line at the foot
+            // Where it stands, while that is free: it moves only when something comes under it.
+            var here = done.layout;
+            bool covered = false;
+            foreach (var f in _all) if (f.Box.panel != null && _layer.WorldToLocal(f.Box.worldBound).Overlaps(here)) { covered = true; break; }
+            if (!covered) return;
+            float right = W - w - 24f, mid = (W - w) / 2f, low = H - h - 12f;
             var spots = new[] { new Vector2(right, 12f), new Vector2(24f, 12f), new Vector2(mid, 12f), new Vector2(right, low), new Vector2(24f, low), new Vector2(mid, low) };
             foreach (var s in spots)
             {
@@ -166,22 +171,26 @@ namespace PrismLib.UI.Toolkit
 
             var done = Ui.Btn("Done", () => Visible = false, _layer);
             done.name = "layout-done";   // the label is translated (Words.T), the name is not
-            // A solid accent button at a fixed spot, the top right, drawn over every frame.
-            done.style.position = Position.Absolute;
-            done.style.top = 12; done.style.right = 24;
+            // Done and the line that says what the editor takes stand together in one bar, drawn over every frame. The bar
+            // starts at the top right and stays where it is while no frame is under it; once one is, it moves to the next
+            // free corner or edge, so it never covers what is being arranged. Not while a drag runs: a bar that jumps out of
+            // the pointer's path reads as a fault.
+            var bar = new VisualElement { name = "layout-bar", pickingMode = PickingMode.Ignore };
+            bar.style.position = Position.Absolute;
+            bar.style.top = 12; bar.style.right = 24;
+            bar.style.alignItems = Align.FlexEnd;
+            _layer.Add(bar);
+            bar.Add(done);
             done.style.paddingLeft = 22; done.style.paddingRight = 22;
             Facet.Paint.Look(done, Facet.Theme.For(done).Looks.AccentButton);
-            // It stands where no frame is: the top right, else the next free corner or edge, so it never covers what is being
-            // arranged. Not while a drag runs: a button that jumps away from the pointer's path reads as a fault.
-            done.schedule.Execute(() => { if (_drag == null) Dodge(done); }).Every(250);
-
-            // What the editor takes, said once on the screen itself: there is nothing else here to read.
-            var hint = Ui.Text("Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", _layer, _body * 0.85f, _th.TextMuted);
+            var hint = Ui.Text("Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", bar, _small, _th.Text);
             hint.name = "layout-hint";
             hint.pickingMode = PickingMode.Ignore;
-            hint.style.position = Position.Absolute;
-            hint.style.left = 0; hint.style.right = 0; hint.style.bottom = 10;
-            hint.style.unityTextAlign = TextAnchor.MiddleCenter;
+            hint.style.marginTop = 6;
+            hint.style.paddingLeft = 8; hint.style.paddingRight = 8; hint.style.paddingTop = 3; hint.style.paddingBottom = 3;
+            hint.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);   // readable over whatever frame or game lies behind
+            Ui.SetRadius(hint, _radius);
+            bar.schedule.Execute(() => { if (_drag == null) Dodge(bar); }).Every(250);
 
             _layer.RegisterCallback<PointerDownEvent>(OnDown);
             _layer.RegisterCallback<PointerMoveEvent>(OnMove);
