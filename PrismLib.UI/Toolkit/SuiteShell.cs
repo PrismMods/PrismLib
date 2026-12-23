@@ -103,7 +103,7 @@ namespace PrismLib.UI.Toolkit
                     _rows = page == null ? null : page.contentContainer;
                     // Laid out and not yet drawn: no frame shows the rows as Facet built them. Tick catches a page
                     // rebuilt at the height it had, which sends no such event.
-                    if (_rows != null) Facet.Events.On<GeometryChangedEvent>(_rows, _ => SuiteRows.Dress(_rows));
+                    if (_rows != null) Facet.Events.On<GeometryChangedEvent>(_rows, _ => SuiteRows.Dress(_rows, _adapter.BarTheme));
                 }
             }
             catch
@@ -210,7 +210,7 @@ namespace PrismLib.UI.Toolkit
             if (WaitingForLayout) StepLayout();
             if (_sw == null || !_sw.Surface.Visible) return;
             _sw.Tick();
-            if (_rows != null) SuiteRows.Dress(_rows);
+            if (_rows != null) SuiteRows.Dress(_rows, _adapter.BarTheme);
         }
 
         // Only the session Edit layout started brings the window back: one that never appears brings it back late.

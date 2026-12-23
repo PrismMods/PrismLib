@@ -90,6 +90,8 @@ namespace PrismLib.UI.Toolkit
         public virtual bool KeepEscape { get { return false; } }
         /// True draws the pages' rows as Quartz's menu does (SuiteRows): filled blocks, a slider the width of its block.
         public virtual bool BlockRows { get { return false; } }
+        /// With BlockRows: the theme whose accent the slider bars wear. Null is the page's own accent.
+        public virtual Facet.Theme BarTheme { get { return null; } }
         public virtual bool CanEditLayout { get { return false; } }
         /// A master switch pinned under the rail ("menu-master"), or none. Not undoable.
         public virtual Facet.Bind<bool> Master { get { return null; } }

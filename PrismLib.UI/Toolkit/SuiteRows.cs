@@ -27,6 +27,16 @@ namespace PrismLib.UI.Toolkit
             Walk(root, Facet.Theme.For(root).Sizes, 0);
         }
 
+        /// The same, with the bars' fill, name and grip in `bars`' accent in place of the page's: a theme whose accent is
+        /// sunk toward the grey (Sapphire's tiles) keeps a page of bars from glaring.
+        public static void Dress(VisualElement root, Facet.Theme bars)
+        {
+            _bars = bars;
+            try { Dress(root); } finally { _bars = null; }
+        }
+
+        private static Facet.Theme _bars;
+
         /// Dresses one row that stands outside a card (a panel of a mod's own): a block, and a bar if it holds a slider.
         public static void DressRow(VisualElement row)
         {
@@ -171,6 +181,7 @@ namespace PrismLib.UI.Toolkit
         {
             Facet.Ui.SetRadius(fill, sz.Radius);
             fill.style.overflow = Overflow.Hidden;
+            if (_bars != null) Facet.Theme.Set(fill, _bars);
             // At its least the bar still shows an end to take hold of: with no fill it reads as a line of text.
             fill.style.minWidth = 6f;
             var grip = new VisualElement { name = "grip", pickingMode = PickingMode.Ignore };
@@ -201,6 +212,7 @@ namespace PrismLib.UI.Toolkit
             };
             Events.On<GeometryChangedEvent>(label, _ => place());
             Events.On<GeometryChangedEvent>(fill, _ => place());
+            if (_bars != null) Paint.Apply(fill);   // Facet drew the fill in the page's accent before it had this theme
         }
 
         private static void Flat(TextField field, Sizes sz)
