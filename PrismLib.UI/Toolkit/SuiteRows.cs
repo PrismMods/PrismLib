@@ -37,6 +37,13 @@ namespace PrismLib.UI.Toolkit
 
         private static Facet.Theme _bars;
 
+        /// DressRow with the bar in `bars`' accent.
+        public static void DressRow(VisualElement row, Facet.Theme bars)
+        {
+            _bars = bars;
+            try { DressRow(row); } finally { _bars = null; }
+        }
+
         /// Dresses one row that stands outside a card (a panel of a mod's own): a block, and a bar if it holds a slider.
         public static void DressRow(VisualElement row)
         {
