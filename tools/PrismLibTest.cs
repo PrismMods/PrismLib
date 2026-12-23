@@ -114,7 +114,7 @@ static class PrismLibTest
         }
         Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "PrismLib" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page PrismLib in group Animation");
         Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
-        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates", "PrismLib's page reads Display, Animation, Updates");
+        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates,Window", "PrismLib's page reads Display, Animation, Updates, Window");
         foreach (var q in new[] { "smooth", "scroll" })
         {
             found = false;
@@ -129,6 +129,28 @@ static class PrismLibTest
         Check(smooth != null && Words.Own(smooth.Label) == "부드러운 스크롤", "the smooth scrolling label has its Korean string");
         Check(smooth != null && Words.Own(smooth.Tooltip) == "마우스 휠로 스크롤할 때 모든 Prism 창에서 바로 건너뛰지 않고 부드럽게 움직입니다.", "...and its tooltip");
         Check(smooth != null && Words.Own(smooth.Group) == "애니메이션", "...and its group");
+        Words.Language = null;
+
+        Console.WriteLine("extra window sizes");
+        ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.WindowSizesKey);
+        SettingEntry win = null; order.Clear();
+        foreach (var kv in Settings.Search("")) { order.Add(kv.Value.Id); if (kv.Value.Id == Prism.WindowSizesKey && kv.Key == "PrismLib") win = kv.Value; }
+        Check(win != null && win.Kind == SettingKind.Text && win.Page == "PrismLib", "extra window sizes is PrismLib's Text, on page PrismLib");
+        Check(order.IndexOf(Prism.RestartKey) < order.IndexOf(Prism.WindowSizesKey), "it comes after update.restart");
+        Check(win != null && Prism.WindowSizesDefault == WindowSizeMath.Default && (string)win.Get() == Prism.WindowSizesDefault, "never set, it shows the sizes PrismLib.UI falls back to");
+        if (win != null) win.Set("2880x1620");
+        Check(win != null && (string)win.Get() == "2880x1620", "a list the player typed reads back");
+        if (win != null) win.Set("");
+        cache.SetValue(null, null);   // as after a restart
+        Check(win != null && (string)win.Get() == "" && Config.Get(Prism.WindowSizesKey) == "", "cleared stays cleared after a restart, not back to the default");
+        foreach (var q in new[] { "resolution", "16:9", "youtube" })
+        {
+            found = false;
+            foreach (var kv in Settings.Search(q)) if (kv.Value.Id == Prism.WindowSizesKey) found = true;
+            Check(found, "searching '" + q + "' finds it");
+        }
+        Words.Language = () => "ko";
+        Check(win != null && Words.Own(win.Label) != win.Label && Words.Own(win.Tooltip) != win.Tooltip && Words.Own(win.Group) != win.Group, "its label, tooltip and group have Korean strings");
         Words.Language = null;
         if (wasCfg != null) File.WriteAllBytes(cfg, wasCfg); else if (cfg != null) File.Delete(cfg);
         cache.SetValue(null, null);   // reloads from the file on the next read
@@ -269,17 +291,18 @@ static class PrismLibTest
             new SettingEntry { Id = "ui.scale", Kind = SettingKind.Float, Label = "UI scale", Get = () => 1.0 },
         });
         Check(Count(Settings.Of("Sapphire")) == 2, "an entry without a getter is dropped");
-        Check(Count(Settings.Search(null)) == 7, "an empty query returns everything from every mod (and PrismLib's own)");
+        Check(Count(Settings.Search(null)) == 8, "an empty query returns everything from every mod (and PrismLib's own)");
         var hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("bpm"));
         Check(hits.Count == 1 && hits[0].Key == "Sapphire", "search finds one setting and names its owner");
         Check(Count(Settings.Search("tempo")) == 1, "a keyword matches when the label does not");
-        Check(Count(Settings.Search("scale")) == 1, "search spans mods");
+        hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("scale"));
+        Check(hits.Count > 0 && hits[0].Key == "Topaz" && hits[0].Value.Id == "ui.scale", "search spans mods, the word itself ahead of its synonym \"size\"");
         hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("editor"));
         Check(hits.Count == 2 && hits[0].Value.Id == "editor.effectiveBpm", "an id hit outranks a group hit");
         hits[0].Value.Set(true);
         Check(stored && (bool)hits[0].Value.Get(), "Get/Set round-trip through the owning mod");
         a.DescribeSettings(new SettingEntry[0]);
-        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 5, "re-describing replaces only that mod's entries");
+        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 6, "re-describing replaces only that mod's entries");
 
         Console.WriteLine("guards");
         Check(Guards.Major("2.9.8") == 2 && Guards.Major("3.4.0") == 3 && Guards.Major("10.1") == 10, "Major reads the leading integer");

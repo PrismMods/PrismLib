@@ -194,6 +194,9 @@ namespace PrismLib.UI.Toolkit
             { "Updates", "업데이트" },
             { "Ask", "묻기" },
             { "Restart later", "나중에 다시 시작" },
+            { "Window", "창" },
+            { "Extra window sizes", "추가 창 크기" },
+            { "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube.", "화면에 맞는 크기를 게임의 해상도 설정에 추가합니다. 2880x1620처럼 원하는 크기를 더하거나, 비우면 추가하지 않습니다. 유튜브 녹화에는 16:9 크기가 좋습니다." },
         };
     }
 }

@@ -82,6 +82,11 @@ namespace PrismLib
             }
         }
 
+        /// Sizes added to the game's Resolution setting. Bridges copy the stored text into WindowSizes.List each frame.
+        public const string WindowSizesKey = "window.sizes";
+        /// What a missing window.sizes means. PrismLib.UI holds the same text (WindowSizeMath.Default); it cannot see this one.
+        public const string WindowSizesDefault = "1280x720, 1920x1080, 2560x1440, 3840x2160";
+
         private static bool _ownDescribed;
 
         private static void DescribeOwnSettings()
@@ -125,6 +130,15 @@ namespace PrismLib
                     Options = new[] { "Ask", "Restart now", "Restart later" },
                     Get = () => GetRestartChoice(),
                     Set = v => Config.Set(RestartKey, Convert.ToInt32(v).ToString()),
+                },
+                new SettingEntry
+                {
+                    Id = WindowSizesKey, Kind = SettingKind.Text, Label = "Extra window sizes", Page = "PrismLib", Group = "Window",
+                    Tooltip = "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube.",
+                    Keywords = new[] { "resolution", "window", "size", "16:9", "record", "youtube", "obs" },
+                    Order = int.MinValue + 4,
+                    Get = () => Config.Get(WindowSizesKey, WindowSizesDefault),
+                    Set = v => Config.Set(WindowSizesKey, Convert.ToString(v, CultureInfo.InvariantCulture)),
                 },
             });
         }
