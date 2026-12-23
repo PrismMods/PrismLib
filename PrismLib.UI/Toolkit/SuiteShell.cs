@@ -15,6 +15,7 @@ namespace PrismLib.UI.Toolkit
         private readonly SuiteAdapter _adapter;
         private readonly Func<bool> _editorShowing;
         private Facet.SettingsWindow _sw;
+        private VisualElement _rows;   // the page whose rows SuiteRows dresses; null unless the adapter asks (BlockRows)
         // Edit layout's wait: what it watches, and the frames and sighting SuiteModel.StepLayout keeps.
         private Func<bool> _waitShowing;
         private int _frames;
@@ -94,11 +95,21 @@ namespace PrismLib.UI.Toolkit
                 PinMaster(sw.Window);
                 sw.Surface.Hidden += OnHidden;
                 sw.Surface.EscapeHandler = OnEscape;
+                if (_adapter.BlockRows)
+                {
+                    var pane = sw.Window.Body.Q<ScrollView>();
+                    var split = pane == null ? null : pane.parent;
+                    var page = split == null || split.childCount < 3 ? null : split[split.childCount - 1].Q<ScrollView>();
+                    _rows = page == null ? null : page.contentContainer;
+                    // Laid out and not yet drawn: no frame shows the rows as Facet built them. Tick catches a page
+                    // rebuilt at the height it had, which sends no such event.
+                    if (_rows != null) Facet.Events.On<GeometryChangedEvent>(_rows, _ => SuiteRows.Dress(_rows));
+                }
             }
             catch
             {
                 sw.Dispose();   // a half-built window is never kept or shown; the next open builds afresh
-                _sw = null;
+                _sw = null; _rows = null;
                 CurrentPage = null;
                 TabRow = null;
                 _currentFeature = null;
@@ -199,6 +210,7 @@ namespace PrismLib.UI.Toolkit
             if (WaitingForLayout) StepLayout();
             if (_sw == null || !_sw.Surface.Visible) return;
             _sw.Tick();
+            if (_rows != null) SuiteRows.Dress(_rows);
         }
 
         // Only the session Edit layout started brings the window back: one that never appears brings it back late.
@@ -258,7 +270,7 @@ namespace PrismLib.UI.Toolkit
             var sw = _sw;
             if (sw == null) return;
             sw.Surface.Hidden -= OnHidden;
-            _sw = null;
+            _sw = null; _rows = null;
             sw.Dispose();
             TabRow = null;
             CurrentPage = null;
