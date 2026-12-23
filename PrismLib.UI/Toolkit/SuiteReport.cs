@@ -65,7 +65,7 @@ namespace PrismLib.UI.Toolkit
                 ThreadPool.QueueUserWorkItem(_ =>
                 {
                     try { id = ProblemReport.Send(job(), out error); }
-                    catch (Exception e) { error = "The report server rejected the report."; Ui.Log("Report: " + e.Message); }
+                    catch (Exception e) { error = "The report server rejected the report. Try again in a few minutes; if it keeps failing, tell the developer directly."; Ui.Log("Report: " + e.Message); }
                     done = true;
                 });
                 status.schedule.Execute(() =>

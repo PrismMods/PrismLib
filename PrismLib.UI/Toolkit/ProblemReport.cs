@@ -177,8 +177,8 @@ namespace PrismLib.UI.Toolkit
             if (id != null) return id;
             error = status == 0 ? "Could not reach the report server. Check your internet connection."
                   : status == 429 ? "Too many reports have been sent. Wait a minute and try again."
-                  : status == 413 ? "The report exceeds the 5 MB size limit."
-                  : "The report server rejected the report.";
+                  : status == 413 ? "The report exceeds the 5 MB size limit. Restart the game so its log starts fresh, repeat the problem, then send again."
+                  : "The report server rejected the report. Try again in a few minutes; if it keeps failing, tell the developer directly.";
             return null;
         }
     }
