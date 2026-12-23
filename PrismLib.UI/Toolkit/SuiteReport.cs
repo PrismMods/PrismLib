@@ -83,6 +83,8 @@ namespace PrismLib.UI.Toolkit
                     else { status.text = Words.Own(error); send.SetEnabled(true); }
                 }).Every(100).Until(() => shown);
             };
+            // A way out that can be seen: Escape and a click outside close the form too, and the draft is kept either way.
+            Facet.Ui.Btn(row, Words.Own("Cancel"), close, true);
             // A click on Send asks first, so a stray click sends nothing.
             send = Facet.Ui.Btn(row, Words.Own("Send"), () =>
             {

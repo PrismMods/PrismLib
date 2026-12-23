@@ -120,6 +120,7 @@ namespace PrismLib.UI.Toolkit
             { "Send this report to the developer?", "이 보고서를 개발자에게 보내시겠습니까?" },
             { "Discord name (optional, for a reply)", "Discord 이름 (선택 사항, 답변용)" },
             { "Send", "보내기" },
+            { "Cancel", "취소" },
             { "Sending…", "보내는 중…" },
             { "Report sent. Your report ID is {0} (copied).", "보고서를 보냈습니다. 보고서 ID: {0} (복사됨)" },
             { "Suggest", "기능 제안" },
