@@ -183,7 +183,9 @@ namespace PrismLib.UI.Toolkit
             bar.Add(done);
             done.style.paddingLeft = 22; done.style.paddingRight = 22;
             Facet.Paint.Look(done, Facet.Theme.For(done).Looks.AccentButton);
-            var hint = Ui.Text("Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", bar, _small, _th.Text);
+            bool mac = Application.platform == RuntimePlatform.OSXPlayer || Application.platform == RuntimePlatform.OSXEditor;
+            var hint = Ui.Text(mac ? "Drag to move · drag a corner to resize · ⌥: no snapping · ⌘Z: undo"
+                : "Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", bar, _small, _th.Text);
             hint.name = "layout-hint";
             hint.pickingMode = PickingMode.Ignore;
             hint.style.marginTop = 6;
