@@ -149,7 +149,7 @@ namespace PrismLib.UI.Toolkit
             // Rows lie flat on the window: no card behind them, no line between them. They light on hover
             // in Group, Celestine's own row hover.
             k.Row = new Look { HoverBg = Role.Row };
-            k.RailItem = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text };
+            k.RailItem = new Look { Text = Role.TextMuted, HoverBg = Role.Row, HoverText = Role.Text, SelectedBg = Role.RowHover, SelectedText = Role.Text, FocusBorder = Role.Focus };
             k.Field = new Look { Bg = Role.TitleBar, Text = Role.Text, Border = Role.TitleBar, FocusBorder = Role.Focus };
             k.Ring = new Look { FocusBorder = Role.Focus };
             k.Chrome = new Look { Bg = Role.Panel };

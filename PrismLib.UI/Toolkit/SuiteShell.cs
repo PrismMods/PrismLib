@@ -86,6 +86,7 @@ namespace PrismLib.UI.Toolkit
                 SuiteReport.Add(sw.Window, _adapter);
                 var nav = sw.Nav;
                 sw.Window.ShowSearch(_adapter.Key("suite.search", "Search"), q => nav.Filter(q));
+                nav.SearchKeys(sw.Window.Search);   // Down into the results, Enter for the first
                 nav.AddSearchSource(_adapter.SearchRows);
                 nav.CompactChanged += c => Host.Write(CompactStore, c ? "1" : null);
                 nav.Collapsible = false;   // the sidebar mode alone decides whether the rail shows
