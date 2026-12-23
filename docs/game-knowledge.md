@@ -141,6 +141,16 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   fetch fails or the news has no link). Measure canvas or TMP cost in `scnLevelSelect` with that in
   mind. Verified 2026-12-23 (Topaz probe, five launches).
 
+- **The autoplay label (`scrShowIfDebug` on `txtDebug`) is one legacy `Text` showing three texts.**
+  It is left-pivoted at x 73.5 on the 1600-wide HUD canvas, sized by a `ContentSizeFitter`, and
+  hidden with `txt.enabled = false; txt.text = ""`, not by deactivating the object.
+  `scrShowIfDebug.Update` writes `status.autoplay` while `RDC.auto` is on (plus " (old)", or
+  " + " and `status.paused` in the editor), `status.autoTile` in orange while autoplay is off and
+  `currFloor.nextfloor.showStatusText` is true (the floor's `auto` and `_showStatusText`), and
+  "Debug Mode". In Korean the autoplay text is 146.9 units wide and the auto-tile one 215.6, so
+  anything that centres the label from its measured width must pick which text it measures.
+  Setting those two fields on the next floor makes the indicator show in any level, for a test.
+  Verified 2026-12-23 (Topaz probe in `scnLevelSelect` and `scnGame` 1-1).
 ## Loaders
 
 - **Load order under MelonLoader:** `UserLibs/*.dll` (PrismLib.UI included), then `Plugins/`
