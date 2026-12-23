@@ -67,6 +67,25 @@ namespace PrismLib.UI.Toolkit
 
         public void Toggle() => Visible = !Visible;
 
+        private void Dodge(VisualElement done)
+        {
+            if (_layer == null || done.panel == null) return;
+            float w = done.layout.width, h = done.layout.height, W = _layer.layout.width, H = _layer.layout.height;
+            if (float.IsNaN(w) || w <= 0f || float.IsNaN(W) || W <= 0f) return;
+            float right = W - w - 24f, mid = (W - w) / 2f, low = H - h - 40f;   // over the hint line at the foot
+            var spots = new[] { new Vector2(right, 12f), new Vector2(24f, 12f), new Vector2(mid, 12f), new Vector2(right, low), new Vector2(24f, low), new Vector2(mid, low) };
+            foreach (var s in spots)
+            {
+                var at = new Rect(s.x, s.y, w, h);
+                bool free = true;
+                foreach (var f in _all) if (f.Box.panel != null && _layer.WorldToLocal(f.Box.worldBound).Overlaps(at)) { free = false; break; }
+                if (!free) continue;
+                done.style.right = StyleKeyword.Auto;
+                done.style.left = s.x; done.style.top = s.y;
+                return;
+            }
+        }
+
         /// Re-read the target list (call when a mod's targets change while the editor is open).
         public void Reload()
         {
@@ -152,6 +171,17 @@ namespace PrismLib.UI.Toolkit
             done.style.top = 12; done.style.right = 24;
             done.style.paddingLeft = 22; done.style.paddingRight = 22;
             Facet.Paint.Look(done, Facet.Theme.For(done).Looks.AccentButton);
+            // It stands where no frame is: the top right, else the next free corner or edge, so it never covers what is being
+            // arranged. Not while a drag runs: a button that jumps away from the pointer's path reads as a fault.
+            done.schedule.Execute(() => { if (_drag == null) Dodge(done); }).Every(250);
+
+            // What the editor takes, said once on the screen itself: there is nothing else here to read.
+            var hint = Ui.Text("Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", _layer, _body * 0.85f, _th.TextMuted);
+            hint.name = "layout-hint";
+            hint.pickingMode = PickingMode.Ignore;
+            hint.style.position = Position.Absolute;
+            hint.style.left = 0; hint.style.right = 0; hint.style.bottom = 10;
+            hint.style.unityTextAlign = TextAnchor.MiddleCenter;
 
             _layer.RegisterCallback<PointerDownEvent>(OnDown);
             _layer.RegisterCallback<PointerMoveEvent>(OnMove);

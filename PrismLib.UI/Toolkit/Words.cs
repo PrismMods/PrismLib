@@ -110,6 +110,7 @@ namespace PrismLib.UI.Toolkit
             { "Settings", "설정" },
             { "Done", "완료" },
             { "Nothing to arrange yet", "배치할 항목 없음" },
+            { "Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", "끌어서 이동 · 모서리를 끌어 크기 조절 · Alt: 스냅 끄기 · Ctrl+Z: 되돌리기" },
             { "Closest", "가장 가까운 곳" },
             { "Crop", "자르기" },
             { "Report", "문제 보고" },
