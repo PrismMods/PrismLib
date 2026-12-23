@@ -51,3 +51,6 @@ hand it over once.
 
 `Theme` and `Words` are newer than 0.3.10: bridges reach them behind NoInlining + catch and hold
 a scheme as `object`, or an older copy loaded by another mod would stop the class loading.
+`WindowSizes`, `Prism.WindowSizesKey` and `Prism.WindowRatioKey` are newer than 1.1.3.0: the copy
+(`CopySizes`) and the two install calls each have a NoInlining method and a catch of their own, so an older
+copy costs the extra sizes and nothing else (tested in game with one loaded first, 2026-12-24).

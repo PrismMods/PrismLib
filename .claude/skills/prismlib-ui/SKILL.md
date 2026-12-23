@@ -219,6 +219,21 @@ shared `Facet.SmoothScroll` only on a change. Since every bridge rewrites that s
 check sets `scroll.smooth` through Config and makes the bridge's copy in the frame it steps, never
 Facet's flag alone (LayoutProbe's `SuiteSmooth`).
 
+The Window group (after `update.restart`) changes the game's own Resolution row, whose list on a MacBook
+has no 16:9 size. `window.sizes` (text) adds sizes to it; `window.ratio` ("16:9", empty = every shape)
+hides the other shapes, the game's own sizes included. `WindowSizeMath` parses and filters (pure, tested in
+`PrismLibTest`; a shape matches within 3%, wide enough for 21:9 screens and still clear of a notched Mac's
+1.54); `WindowSizes` holds the three patches, applied by a mod through `PrismGate` (Topaz: `MainClass`)
+like `InputGate` and `FontFix`. Bridges copy both keys into `WindowSizes.List` and `.Ratio` every frame
+(`CopySizes`), with no fallback: a null list means never set and reads as the default, "" means none. The
+default text exists twice (`Prism.WindowSizesDefault`, `WindowSizeMath.Default`) because PrismLib.UI cannot
+see PrismLib.dll; a test keeps them equal. Only sizes that fit are added: the work area minus the title bar
+in a window, the display in full screen. The size in use is never filtered out, or the row would show the
+nearest other one as if it were picked. The patches never apply a size themselves. Game side:
+`docs/game-knowledge.md`, "Window size and the Resolution setting". Verified in game 2026-12-24 (Celestine,
+Mac): list, walk, pick, relaunch, full screen, live edits, filter, mods off and on, an older PrismLib.UI
+loaded first.
+
 **Performance, measured 2026-10-25** (frame-time probe, Linux, fast CPU): windows add nothing per
 frame once built (10.0 ms avg / 12–14 ms worst at 100 FPS, open or closed); first open is one
 80–100 ms spike. The debug window used to re-read, re-split and `Rebuild()` its list every second —
