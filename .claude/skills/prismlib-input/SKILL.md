@@ -1,6 +1,6 @@
 ---
 name: prismlib-input
-description: "How Prism windows take keys, mouse and wheel from the game (InputGate, BlocksGameInput, Block/Exempt, icall mouse redirects), Alt chords on macOS (MacKeys, why Input.GetKeyDown drops Option letters), wheel/trackpad scrolling causes, Escape handling (Ui.HandleEscape, ConsumeEscape), keybind capture, and Topaz's key block. Use when a chord, Escape, scrolling, clicks, or game-input blocking misbehaves, or before editing that code."
+description: "How Prism windows take keys, mouse and wheel from the game (InputGate, BlocksGameInput, Block/Exempt, icall mouse redirects), Alt chords on macOS (MacKeys, why Input.GetKeyDown drops Option letters), the game starting without the focus on macOS (MacFocus, why Application.isFocused is wrong then), wheel/trackpad scrolling causes, Escape handling (Ui.HandleEscape, ConsumeEscape), keybind capture, and Topaz's key block. Use when a chord, Escape, scrolling, clicks, or game-input blocking misbehaves, or before editing that code."
 ---
 
 # PrismLib input: InputGate, MacKeys, wheel, Escape, keybinds (moved from CLAUDE.md)
@@ -26,6 +26,25 @@ settings, and each mod's own menu (**Alt+T** Topaz, **Alt+C** CamDisplay). No Ct
 game's editor owns the Ctrl chords (Ctrl+S saves the level).
 `MacKeys` is newer than 0.3.10, so bridges call it behind a NoInlining wrapper and a catch (another
 mod's older PrismLib.UI may be the loaded one), falling back to `Input`.
+
+**On macOS the game can start without the focus, and `Application.isFocused` does not say so** (measured
+2026-12-23, Unity 6000.3.25f1, macOS 15.8.3). Steam runs the game as its own child process, so the system
+does not bring it to the front, and Unity's player never asks. Unity changes `isFocused` only on an
+activation event, so a game that was never active keeps the initial `true`: `[NSApp isActive]` was 0 with no
+key window while `isFocused` said true. Seen in 5 of 5 windowed Steam launches; in 15 of 15 fullscreen
+launches (Steam, its shortcut app, Celestine Client, without Steam, the .app itself) the game had the focus. `MacFocus` (ticked by
+`InputGate.Exempt(Action)`, which every current mod calls each frame) takes the focus once, within 30 s of
+its first tick: at once if the game was never active, or after 2 s if it is fullscreen and lost the focus
+while its Space stayed on screen. It logs `MacFocus: …`. Do not use `isFocused` alone at startup to ask
+whether the game has the keyboard. A click on the unfocused window activates the game without any code, but
+macOS keeps that first click (Unity's view has no `acceptsFirstMouse:`) and the next one reaches the game,
+windowed and fullscreen. `[NSApp activate]` did nothing while another ordinary app was in front;
+`SetFrontProcessWithOptions` worked.
+
+**Clicks and keys sent while the game is still loading are lost, focus or not** (2026-12-24, one windowed and
+one fullscreen launch timed): the main thread freezes in steps for about 4 s after the first frame, and
+nothing sent in that time, or up to about 0.2 s after, reached `Input`. Input sent 0.8 s after the last freeze
+did. Do not read this as a focus fault.
 
 **`WheelEvent` delivery differs BETWEEN panels, so the question is per-frame, not ever.** The
 settings page receives them and the debug list does not. A single "the host sends wheel events"

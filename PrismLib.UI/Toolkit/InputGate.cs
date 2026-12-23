@@ -100,6 +100,7 @@ namespace PrismLib.UI.Toolkit
         /// chord polls, the wheel feed — so they still see real input while a window blocks.
         public static void Exempt(Action reads)
         {
+            MacFocus.Tick();   // here because every Prism mod runs its polls through this each frame
             _exempt++;
             try { reads(); }
             finally { _exempt--; }
