@@ -165,7 +165,7 @@ namespace PrismLib.UI.Toolkit
             if (master == null) return;
             if (_adapter.MasterIcon.HasValue)
             {
-                PinPower(window, master, _adapter.MasterIcon.Value);
+                PinPower(window, master, _adapter.MasterIcon.Value, _adapter.Key("suite.power", "Turn the mod on or off"));
                 return;
             }
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
@@ -198,11 +198,13 @@ namespace PrismLib.UI.Toolkit
 
         // The master switch as a power button pinned under the rail's list ("menu-master"), red while off. It sits in the
         // rail's own hierarchy, so the compact strip keeps it and a rail rebuild (which clears the list) leaves it.
-        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon)
+        private static void PinPower(Facet.Window window, Facet.Bind<bool> master, Background icon, string tip)
         {
             var rail = window.Body.Q<ScrollView>();   // the Nav builds its rail before its page scroll
             if (rail == null) return;
-            var b = new VisualElement { name = "menu-master" };
+            // An icon alone does not say that one click stops the whole mod: the tooltip does. Reachable by Tab, as a button is.
+            var b = new VisualElement { name = "menu-master", focusable = true };
+            Facet.Words.Tip(b, tip);
             b.style.position = Position.Absolute;
             b.style.left = 0f;
             b.style.right = 0f;
@@ -227,7 +229,10 @@ namespace PrismLib.UI.Toolkit
             Paint();
             b.RegisterCallback<MouseEnterEvent>(_ => { hover = true; Paint(); });
             b.RegisterCallback<MouseLeaveEvent>(_ => { hover = false; Paint(); });
+            b.RegisterCallback<FocusInEvent>(_ => { hover = true; Paint(); });
+            b.RegisterCallback<FocusOutEvent>(_ => { hover = false; Paint(); });
             b.RegisterCallback<ClickEvent>(_ => { master.Set(!master.Get()); Paint(); });
+            b.RegisterCallback<NavigationSubmitEvent>(e => { master.Set(!master.Get()); Paint(); e.StopPropagation(); });
             b.schedule.Execute(Paint).Every(250);   // the mod may flip it elsewhere (a self-test, a refused press)
         }
     }
