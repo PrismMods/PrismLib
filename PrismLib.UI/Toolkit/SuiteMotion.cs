@@ -210,6 +210,19 @@ namespace PrismLib.UI.Toolkit
                 _root.RegisterCallback<WheelEvent>(_ => Drop(), TrickleDown.TrickleDown);
                 _root.RegisterCallback<PointerLeaveEvent>(_ => Over(null));
                 surface.Hidden += () => Over(null);
+                // From the keyboard too: what takes the focus by Tab or the arrows shows its tip, at the element (the pointer
+                // is elsewhere). A click's focus shows none: the pointer's own tip is already on its way.
+                bool pointer = false;
+                _root.RegisterCallback<PointerDownEvent>(_ => pointer = true, TrickleDown.TrickleDown);
+                _root.RegisterCallback<KeyDownEvent>(_ => pointer = false, TrickleDown.TrickleDown);
+                _root.RegisterCallback<NavigationMoveEvent>(_ => pointer = false, TrickleDown.TrickleDown);
+                _root.RegisterCallback<FocusInEvent>(e =>
+                {
+                    if (pointer || !(e.target is VisualElement to)) return;
+                    _at = to.worldBound.center;   // inside it: the card goes once its place is no longer over its row
+                    Over(to);
+                }, TrickleDown.TrickleDown);
+                _root.RegisterCallback<FocusOutEvent>(_ => { if (!pointer) Over(null); }, TrickleDown.TrickleDown);
             }
 
             private void Over(VisualElement e)
