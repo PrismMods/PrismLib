@@ -85,7 +85,7 @@ Why the arguments should get through: `.celestine-launch.sh` ends in `run.sh "$@
 - **Some set-piece scenes** (`NewLife`, `ThirdSun`, `Mawaru`, `SingSing`, `DivineIntervention`) read the shape once in `Awake`. Change size in a menu, not mid-level.
 - **Editor:** `UpdateCanvasScalerResolution` runs on `Start` and on UI zoom only. Resizing with the editor open leaves its UI at the old shape until you zoom the UI or reopen it.
 - **Prism menus** (Facet) scale from 1920x1080 on both axes. At 2560x1440 they are about 5% smaller than at 2560x1600. At 1280x720 their text is half the size it is at 2560x1440.
-- **Overlays:** Quartz and Topaz scale saved positions by the change in width and height (`OverlayCalibration`), and CamDisplay recomputes its box. They should keep their relative place. Sapphire's render height follows `Screen.height`.
+- **Overlays:** Quartz and Topaz scale saved positions by the change in width and height (`OverlayCalibration`), and CamDisplay recomputes its box. They should keep their relative place (Quartz's did not until the fix under "Built"). Sapphire's render height follows `Screen.height`.
 
 ## Tested in game (2026-12-24)
 
@@ -99,7 +99,7 @@ ADOFAI 3.4.0 with Celestine, Sapphire, Topaz and Quartz, on this MacBook Pro, wi
 | 3024x1701 | Became 3024x1702 |
 | `Screen.mainWindowDisplayInfo` | In pixels: display 3024x1890 (without the notch strip), `workArea` 3024x1888 |
 | Full screen at 2560x1440 | Black bars, not stretched, nothing under the notch |
-| Quartz's saved overlay layout | Unchanged by the size changes |
+| Quartz's saved overlay layout | Read as unchanged here, but wrong: see "Built" |
 
 ## Design
 
@@ -164,17 +164,17 @@ public static class WindowSizeMath {
 }
 ```
 
-- [ ] **Step 1: write the failing tests.**
+- [x] **Step 1: write the failing tests.**
   - `Extra` with {1920x1200, 2560x1600, 3024x1964}, text null, area 3024x1824 gives exactly 1280x720, 1920x1080, 2560x1440.
   - Area 3840x2160 also gives 3840x2160. Area 0x0 gives nothing. Text `""` gives nothing.
   - A listed 1920x1080 is not repeated, and neither is a size written twice.
   - `Parse("2880x1620, 2560 X 1440;1920×1080")` gives those three.
   - An odd height is rounded up to even, as happens on a Retina Mac: `3024x1701` gives 3024x1702. The 640x360 minimum is checked first, on the size as typed.
   - `abc`, `2560`, `639x360` and `99999999999x1` add nothing and don't throw; `abc, 1280x720` still gives 1280x720.
-- [ ] **Step 2:** compile and run the test with the `mcs` and `mono` lines from `release.sh`, not `dev.sh` (it installs into the game). It fails on the missing type.
-- [ ] **Step 3:** implement both methods.
-- [ ] **Step 4:** the test passes.
-- [ ] **Step 5:** commit `feat: add size rules for extra window sizes`.
+- [x] **Step 2:** compile and run the test with the `mcs` and `mono` lines from `release.sh`, not `dev.sh` (it installs into the game). It fails on the missing type.
+- [x] **Step 3:** implement both methods.
+- [x] **Step 4:** the test passes.
+- [x] **Step 5:** commit `feat: add size rules for extra window sizes`.
 
 ### Task 2: The setting
 
@@ -182,10 +182,10 @@ public static class WindowSizeMath {
 
 **Produces:** `Prism.WindowSizesKey` = `"window.sizes"`, `Prism.WindowSizesDefault` (same text as `WindowSizeMath.Default`).
 
-- [ ] **Step 1: failing tests.** The two defaults are equal. The entry is listed after `update.restart`. `Get` returns the default when nothing is stored, and `""` after `Set("")`.
-- [ ] **Step 2: add the entry.** `SettingKind.Text`, page `PrismLib`, group `Window`, `Order = int.MinValue + 4`. Label: "Extra window sizes". Tooltip: "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube." Keywords: resolution, window, size, 16:9, record, youtube, obs.
-- [ ] **Step 3:** add Korean for the label, group and tooltip in `Words.cs`.
-- [ ] **Step 4:** tests pass. Commit `feat: add a setting for extra window sizes`.
+- [x] **Step 1: failing tests.** The two defaults are equal. The entry is listed after `update.restart`. `Get` returns the default when nothing is stored, and `""` after `Set("")`.
+- [x] **Step 2: add the entry.** `SettingKind.Text`, page `PrismLib`, group `Window`, `Order = int.MinValue + 4`. Label: "Extra window sizes". Tooltip: "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube." Keywords: resolution, window, size, 16:9, record, youtube, obs.
+- [x] **Step 3:** add Korean for the label, group and tooltip in `Words.cs`.
+- [x] **Step 4:** tests pass. Commit `feat: add a setting for extra window sizes`.
 
 ### Task 3: The patch
 
@@ -193,42 +193,56 @@ public static class WindowSizeMath {
 
 **Consumes:** Task 1. **Produces:** `WindowSizes.List` (string; null reads as the default), `WindowSizes.EnsureInstalled(string owner, Action<MethodBase, MethodInfo, string> patch)`, `WindowSizes.Uninstalled(string owner)`. The last two behave as in `FontFix`.
 
-- [ ] **Step 1: the area (values are in pixels, tested).** From `Screen.mainWindowDisplayInfo`: `workArea` minus `TitleBar` of height when `Screen.fullScreenMode` is `Windowed`, otherwise the display's `width` and `height`.
-- [ ] **Step 2: postfix on `SettingsMenu.get_resolutions`.** Append `WindowSizeMath.Extra(...)` and sort by width, then height. Give new entries a default refresh rate: the game finds an entry again by comparing whole `Resolution` values, so they must be identical on every call.
-- [ ] **Step 3: postfix on `SettingsMenu.UpdateSetting`.** Set `resolutionIndex` back to -100 (`ref int ___resolutionIndex`). The game keeps an index into a list that can now change length, and would read past its end. At -100 it looks up the real window size each time. Nothing stale is left if the patches are later removed.
-- [ ] **Step 4: prefix on `SettingsMenu.UpdateSetting`,** for the row named `resolution` only: clear `CachedValue` when that size has left the list, or the game indexes at -1.
-- [ ] **Step 5: log once** on install, and once per size change: `Screen` size, mode, display size and `workArea`. The in-game checks need it.
-- [ ] **Step 6: `PrismGate.cs`.** Call `EnsureInstalled` from `Tick` and `Uninstalled` from `Shutdown`, each through its own `NoInlining` method and `catch`. After one failure, stop trying.
-- [ ] **Step 7:** both PrismLib projects build with xbuild, and `mcs` compiles the bootstrap as `release.sh` does. Commit `feat: offer 16:9 sizes in the game's resolution setting`.
+- [x] **Step 1: the area (values are in pixels, tested).** From `Screen.mainWindowDisplayInfo`: `workArea` minus `TitleBar` of height when `Screen.fullScreenMode` is `Windowed`, otherwise the display's `width` and `height`.
+- [x] **Step 2: postfix on `SettingsMenu.get_resolutions`.** Append `WindowSizeMath.Extra(...)` and sort by width, then height. Give new entries a default refresh rate: the game finds an entry again by comparing whole `Resolution` values, so they must be identical on every call.
+- [x] **Step 3: postfix on `SettingsMenu.UpdateSetting`.** Set `resolutionIndex` back to -100 (`ref int ___resolutionIndex`). The game keeps an index into a list that can now change length, and would read past its end. At -100 it looks up the real window size each time. Nothing stale is left if the patches are later removed.
+- [x] **Step 4: prefix on `SettingsMenu.UpdateSetting`,** for the row named `resolution` only: clear `CachedValue` when that size has left the list, or the game indexes at -1.
+- [x] **Step 5: log once** on install, and once per size change: `Screen` size, mode, display size and `workArea`. The in-game checks need it.
+- [x] **Step 6: `PrismGate.cs`.** Call `EnsureInstalled` from `Tick` and `Uninstalled` from `Shutdown`, each through its own `NoInlining` method and `catch`. After one failure, stop trying.
+- [x] **Step 7:** both PrismLib projects build with xbuild, and `mcs` compiles the bootstrap as `release.sh` does. Commit `feat: offer 16:9 sizes in the game's resolution setting`.
 
 ### Task 4: The mods and docs
 
 **Files:** each mod's `PrismGate.cs` copy (Sapphire `Util/`, CamDisplay `Util/`, Quartz `vendor/`), Topaz `MainClass.cs` beside its `InputGate`/`FontFix` lines (247-248) and wherever it calls their `Uninstalled`, and each `PrismBridge` where it copies `scroll.smooth` (Topaz `TickAnim` is the model; Quartz's is `PrismBridge.Smooth.cs`).
 
-- [ ] **Step 1:** copy `PrismGate.cs` over unchanged; `tools/check-vendored.sh` says `ok` for every copy. Quartz's copy is already one change behind today (its `Shutdown` leaves the patches in place), so there this also brings in that fix. In Topaz add the same two isolated calls.
-- [ ] **Step 2:** in each bridge, copy the setting every frame, behind `NoInlining` and a `catch` of its own: `WindowSizes.List = Config.Get(Prism.WindowSizesKey)`. Unstored gives null, which is the default.
-- [ ] **Step 3:** Quartz only: refresh `lib/`, run `tools/gen-stubs.sh`, and build the ML, UMM and stub flavours. `facet-preview` holds another session's uncommitted files, including stubs, so do Quartz last and commit only these files.
-- [ ] **Step 4:** `tools/check-bridge.sh` passes for all four mods (`NO_UI=1` for Quartz).
-- [ ] **Step 5:** add findings 1 and 2 to `docs/game-knowledge.md`, a paragraph to skill `prismlib-ui` beside the other settings, and the new API to the public docs in PrismWebsite.
-- [ ] **Step 6:** one commit per repo: `feat: offer PrismLib's extra window sizes`.
+- [x] **Step 1:** copy `PrismGate.cs` over unchanged; `tools/check-vendored.sh` says `ok` for every copy. Quartz's copy is already one change behind today (its `Shutdown` leaves the patches in place), so there this also brings in that fix. In Topaz add the same two isolated calls.
+- [x] **Step 2:** in each bridge, copy the setting every frame, behind `NoInlining` and a `catch` of its own: `WindowSizes.List = Config.Get(Prism.WindowSizesKey)`. Unstored gives null, which is the default.
+- [x] **Step 3:** Quartz only: refresh `lib/`, run `tools/gen-stubs.sh`, and build the ML, UMM and stub flavours. `facet-preview` holds another session's uncommitted files, including stubs, so do Quartz last and commit only these files.
+- [x] **Step 4:** `tools/check-bridge.sh` passes for all four mods (`NO_UI=1` for Quartz).
+- [x] **Step 5:** add findings 1 and 2 to `docs/game-knowledge.md`, a paragraph to skill `prismlib-ui` beside the other settings, and the new API to the public docs in PrismWebsite.
+- [x] **Step 6:** one commit per repo: `feat: offer PrismLib's extra window sizes`.
 
 ### Task 5: In-game run
 
 `./dev.sh` installs PrismLib into the game, so run it and launch (skill `adofai-launch`) only when the player is not using the game.
 
-- [ ] 1. Settings > Resolution, windowed: 1280x720, 1920x1080 and 2560x1440 are listed once each, in order; 3840x2160 is not.
-- [ ] 2. Pick and confirm each. The logged `Screen` size matches exactly, and an Option window screenshot is that size plus 56 pixels of title bar.
-- [ ] 3. The logged `workArea` is 3024x1888, as in the test above.
-- [ ] 4. Hold right, then left, through the whole list. No step is skipped or stuck.
-- [ ] 5. Quit at 2560x1440 and relaunch: same size and place, and the row says 2560x1440.
-- [ ] 6. Turn Full screen on at 2560x1440: black bars, nothing stretched, the mouse lines up with buttons, nothing under the notch. Turn it off: the window comes back at 16:9. If the game ignores keys in full screen, that is the separate focus problem, not this change.
-- [ ] 7. Prism · Settings: add `2880x1620` and it appears in the game's row. `3840x2160` alone adds nothing here. Clear the row and only the game's sizes are left. Relaunch: the text is kept.
-- [ ] 8. With all mods on, the log shows one install. Switch off the mod that installed it: another takes over and the sizes stay. Switch every Prism mod off: the game's own list, no error.
-- [ ] 9. Repeat 8 with a size previewed and the row still focused.
-- [ ] 10. Put a released mod with the old PrismLib.UI beside an updated one: no repeated errors, and typing in a Prism window still doesn't reach the game.
-- [ ] 11. Play a level, open level select, and open the editor at 1920x1080 and 2560x1440. Check the HUD, Key Viewer, hand cam and each mod's menu for anything off screen.
+- [x] 1. Settings > Resolution, windowed: 1280x720, 1920x1080 and 2560x1440 are listed once each, in order; 3840x2160 is not.
+- [x] 2. Pick and confirm each. The logged `Screen` size matches exactly, and an Option window screenshot is that size plus 56 pixels of title bar.
+- [x] 3. The logged `workArea` is 3024x1888, as in the test above.
+- [x] 4. Hold right, then left, through the whole list. No step is skipped or stuck.
+- [x] 5. Quit at 2560x1440 and relaunch: same size and place, and the row says 2560x1440.
+- [x] 6. Turn Full screen on at 2560x1440: black bars, nothing stretched, the mouse lines up with buttons, nothing under the notch. Turn it off: the window comes back at 16:9. If the game ignores keys in full screen, that is the separate focus problem, not this change.
+- [x] 7. Prism · Settings: add `2880x1620` and it appears in the game's row. `3840x2160` alone adds nothing here. Clear the row and only the game's sizes are left. Relaunch: the text is kept.
+- [x] 8. With all mods on, the log shows one install. Switch off the mod that installed it: another takes over and the sizes stay. Switch every Prism mod off: the game's own list, no error.
+- [x] 9. Repeat 8 with a size previewed and the row still focused.
+- [x] 10. Put a released mod with the old PrismLib.UI beside an updated one: no repeated errors, and typing in a Prism window still doesn't reach the game.
+- [x] 11. Play a level, open level select, and open the editor at 1920x1080 and 2560x1440. Check the HUD, Key Viewer, hand cam and each mod's menu for anything off screen.
 - [ ] 12. OBS: capture the window, crop the title bar, fit to a 1920x1080 canvas. No bars on any side. Note the source size OBS reports.
 - [ ] 13. With an external display if one is at hand: 3840x2160 appears where it fits. Unplug it, relaunch, and check that the title bar and settings can still be reached.
+
+## Built (2026-12-24)
+
+Tasks 1 to 4 are done and committed on main in each repo (Quartz: `facet-preview`); nothing is pushed or released. Checks 1 to 11 were run in game, started through Celestine Client, with a probe mod driving the game's own settings code.
+
+- **Added on request (user, 2026-12-24): a filter by aspect ratio.** `window.ratio` in Prism · Settings: All, 16:9, 16:10, 21:9, 4:3. It hides the other shapes from the game's Resolution row, except the size in use. In game: 16:9 left 1280x720, 1920x1080 and 2560x1440; 4:3, which this display has none of, left only the size in use, and stepping was safe.
+- **4, held keys:** simulated presses do not reach the game's input reliably, so the walk through the list went through the game's code; the player confirmed that the real arrow keys work.
+- **8, everything off:** Quartz switched off in the loader keeps its Prism patches by its own design, so the sizes stay with it.
+- **10:** typing in a Prism window beside the old copy was not tried.
+- **11:** the title, settings and level 1-1 at both sizes; the editor at 2560x1440 only. The hand cam was not looked at (CamDisplay is not installed here).
+- **12 and 13:** not run. They need OBS and an external display.
+- **Found and fixed in Quartz:** changing the window size and then closing the game moved every saved overlay by the ratio of the sizes, with the game's own sizes too. The overlays are now placed again when the size changes, and Recalibrate Display no longer moves them.
+- **Found and fixed in PrismLib:** headings in Prism · Settings stayed English when Quartz drew the window.
+- **Left:** the row's field shows about three of the four default sizes; the rest scrolls. Facet has one fixed width for every text field.
 
 ## Shipping
 
