@@ -13,6 +13,9 @@ namespace PrismLib.UI.Toolkit
         private VisualElement _ghost;
         private VisualElement[] _edges;
         private Button _cropBtn;
+        private VisualElement _cropDot;
+
+        partial void TickCropRows() { if (_cropBtn != null) SetDot(_cropDot, _cropMode); }
         private readonly TextField[] _fcrop = new TextField[4];
 
         // The uncropped source in screen px: centre, full size, rotation.
@@ -21,16 +24,15 @@ namespace PrismLib.UI.Toolkit
         partial void BuildCropRows(Frame f)
         {
             for (int i = 0; i < 4; i++) _fcrop[i] = null;
-            _cropBtn = null;
+            _cropBtn = null; _cropDot = null;
             if (f.T.SetCrop == null || f.T.GetCrop == null) return;
-            _cropBtn = Ui.Btn("Crop", () => { _cropMode = !_cropMode; Ui.Highlight(_cropBtn, _cropMode); }, _inspectorBody);
-            _cropBtn.name = "layout-crop";
-            _cropBtn.style.marginTop = 6f;
+            _cropBtn = SwitchRow("Crop", "layout-crop", () => _cropMode = !_cropMode, out _cropDot);
+            _cropBtn.style.marginTop = 2f * _pt.Sizes.Gap;
             string[] names = { "Crop left %", "Crop bottom %", "Crop right %", "Crop top %" };
             for (int i = 0; i < 4; i++)
             {
                 int side = i;
-                _fcrop[i] = Field(names[i], v => SetCropSide(f, GhostOf(f), side, v / 100f));
+                _fcrop[i] = Field(names[i], v => SetCropSide(f, GhostOf(f), side, v / 100f), null, () => 0f, () => 95f);
             }
         }
 
