@@ -239,13 +239,19 @@ namespace PrismLib.UI.Toolkit
             Open();
         }
 
-        // Facet's Escape: kept while a key capture owns the keyboard, else the window hides as it would without a handler.
+        // Facet's Escape: kept while a key capture owns the keyboard, else it steps back and at last hides the window.
         private bool OnEscape()
         {
             bool keep = false;
             try { keep = _adapter.KeepEscape; }
             catch (Exception e) { Threw(8, "KeepEscape", e); }
-            if (!keep) Hide();
+            if (keep) return true;
+            // One step back at a time: out of a page opened from a row, then out of a search, then out of the menu.
+            var nav = Nav;
+            if (nav != null && nav.Back()) return true;
+            var search = _sw == null || _sw.Window == null ? null : _sw.Window.Search;
+            if (search != null && !string.IsNullOrEmpty(search.value)) { search.value = ""; return true; }
+            Hide();
             return true;
         }
 
