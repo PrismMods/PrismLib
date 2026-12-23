@@ -22,6 +22,13 @@ namespace PrismLib
         /// Raised when a registration overlaps an existing one: (newcomer, incumbent).
         public static event Action<KeyBinding, KeyBinding> Conflict;
 
+        /* Alt+D and Alt+P open windows the whole suite shares: every mod binds the same chord on
+           purpose and a claim picks the one that draws. Only these ids are exempt, not any matching
+           id: "SettingsPanel" is a different menu in each mod, so two of those on one key do clash. */
+        private static bool Clash(KeyBinding a, KeyBinding b)
+            => a.KeyCode == b.KeyCode && a.Mods == b.Mods
+               && !(a.Id == b.Id && (a.Id == "DebugPanel" || a.Id == "SettingsPanelPrism"));
+
         internal static KeyBinding Register(ModHandle mod, string id, int keyCode, KeyMods mods, string label)
         {
             var b = new KeyBinding(mod != null ? mod.Id : "?", id, keyCode, mods, label);
@@ -29,7 +36,7 @@ namespace PrismLib
             lock (_lock)
             {
                 foreach (var o in _binds)
-                    if (o.KeyCode == keyCode && o.Mods == mods && o.Owner != b.Owner) { clash = o; break; }
+                    if (o.Owner != b.Owner && Clash(o, b)) { clash = o; break; }
                 _binds.RemoveAll(o => o.Owner == b.Owner && o.Id == b.Id);
                 _binds.Add(b);
             }
@@ -59,7 +66,7 @@ namespace PrismLib
             get { lock (_lock) return new List<KeyBinding>(_binds); }
         }
 
-        /// Every pair that shares a key+modifier — what a settings page lists as warnings.
+        /// Every pair that clashes on a key+modifier — what a settings page lists as warnings.
         public static IEnumerable<KeyValuePair<KeyBinding, KeyBinding>> Conflicts()
         {
             lock (_lock)
@@ -67,7 +74,7 @@ namespace PrismLib
                 var outp = new List<KeyValuePair<KeyBinding, KeyBinding>>();
                 for (int i = 0; i < _binds.Count; i++)
                     for (int j = i + 1; j < _binds.Count; j++)
-                        if (_binds[i].KeyCode == _binds[j].KeyCode && _binds[i].Mods == _binds[j].Mods)
+                        if (Clash(_binds[i], _binds[j]))
                             outp.Add(new KeyValuePair<KeyBinding, KeyBinding>(_binds[i], _binds[j]));
                 return outp;
             }

@@ -190,6 +190,15 @@ static class PrismLibTest
         int pairs = 0;
         foreach (var p in Keys.Conflicts()) pairs++;
         Check(pairs == 0, "Conflicts() is empty once the overlap is rebound");
+        clashA = null;
+        a.BindKey("DebugPanel", 100, KeyMods.Alt, "Debug"); b.BindKey("DebugPanel", 100, KeyMods.Alt, "Debug");
+        a.BindKey("SettingsPanelPrism", 112, KeyMods.Alt, "Prism"); b.BindKey("SettingsPanelPrism", 112, KeyMods.Alt, "Prism");
+        foreach (var p in Keys.Conflicts()) pairs++;
+        Check(clashA == null && pairs == 0, "the shared windows' chords are not a conflict between mods");
+        a.BindKey("SettingsPanel", 100, KeyMods.Alt, "Own menu");
+        foreach (var p in Keys.Conflicts()) pairs++;
+        Check(clashA != null && clashB.Owner == "Topaz" && pairs == 2, "another action on a shared chord still is");
+        a.BindKey("SettingsPanel", 101, KeyMods.Alt, "Own menu");
         Check(a.BindKey("edit", 117, KeyMods.Ctrl | KeyMods.Alt, "Edit").ToString() == "Sapphire:edit [Ctrl+Alt+K117]", "ToString spells the modifiers via KeyName");
 
         Console.WriteLine("search");
