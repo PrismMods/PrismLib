@@ -126,6 +126,20 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   with panel coordinates, sent through `root.panel.visualTree.SendEvent`. Buttons answer
   `NavigationSubmitEvent`. The real mouse still sends its own move events in between, so a still
   click must send down and up in the same frame. Verified 2026-11-06 (LayoutProbe autotest).
+- **TMP's `m_InternalUpdateQueue` is not a dirty list.** Every enabled `TextMeshProUGUI` and
+  `TextMeshPro` registers there in `OnEnable`, and `TMP_UpdateManager.DoRebuilds` calls
+  `InternalUpdate` on each one every frame (a `lossyScale` compare, about 0.1 µs a label: 33 labels
+  cost 5 µs). What is really regenerated sits in `m_LayoutRebuildQueue` and `m_GraphicRebuildQueue`,
+  which `DoRebuilds` clears, so read them from a Harmony prefix on `DoRebuilds`; a stack trace from
+  a prefix on `SetVerticesDirty` names who dirtied a label. Verified 2026-12-23 (Topaz probe).
+- **Level select's news sign regenerates its text every frame.** When the fetched news has a link,
+  `NewsSign.ShowNews` starts an endless `text.DOColor(clickableColor, 2f)` yoyo loop; each
+  `TMP_Text.set_color` calls `SetVerticesDirty`, so the 3D label `Phase 0/News Container/Canvas/Text
+  (TMP)` is rebuilt in every `Canvas.willRenderCanvases`: 0.75-0.8 ms a frame at 120 fps (101
+  characters), against 0.004 ms with that label hidden. It is the game's own cost, paid by whatever
+  renders first in the frame, and is absent until the news has arrived (and, unverified, when the
+  fetch fails or the news has no link). Measure canvas or TMP cost in `scnLevelSelect` with that in
+  mind. Verified 2026-12-23 (Topaz probe, five launches).
 
 ## Loaders
 
