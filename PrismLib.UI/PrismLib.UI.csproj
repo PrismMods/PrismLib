@@ -78,6 +78,7 @@
         <Compile Include="Toolkit\History.cs" />
         <Compile Include="Toolkit\LayoutMath.cs" />
         <Compile Include="Toolkit\WindowSizeMath.cs" />
+        <Compile Include="Toolkit\WindowSizes.cs" />
         <Compile Include="Toolkit\SuiteModel.cs" />
         <Compile Include="Toolkit\SuiteAdapter.cs" />
         <Compile Include="Toolkit\SuiteShell.cs" />
