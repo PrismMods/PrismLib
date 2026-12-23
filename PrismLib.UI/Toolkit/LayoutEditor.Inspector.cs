@@ -88,7 +88,10 @@ namespace PrismLib.UI.Toolkit
         private static readonly Facet.Look RowFill = new Facet.Look { Bg = Facet.Role.Row };
         private static readonly Facet.Look RowButton = new Facet.Look
             { Bg = Facet.Role.Row, Text = Facet.Role.Text, HoverBg = Facet.Role.RowHover, PressedBg = Facet.Role.Off, FocusBorder = Facet.Role.Focus };
-        private const float PanelWidth = 300f, FieldWidth = 96f, Cell = 16f, Dot = 18f;
+        // A number is text at the row's end, not a box: lighter under the pointer, on a fill that says it takes typing.
+        private static readonly Facet.Look ValueText = new Facet.Look
+            { Text = Facet.Role.Text, HoverText = Facet.Role.Accent, HoverBg = Facet.Role.RowHover, FocusBorder = Facet.Role.Focus };
+        private const float PanelWidth = 300f, Cell = 16f, Dot = 18f;
 
         partial void BuildInspector()
         {
@@ -202,7 +205,7 @@ namespace PrismLib.UI.Toolkit
             row.style.alignItems = Align.Center;
             row.style.minHeight = sz.RowHeight;
             row.style.marginTop = sz.Gap;
-            row.style.paddingLeft = sz.Line + sz.Pad; row.style.paddingRight = sz.Gap;
+            row.style.paddingLeft = sz.Line + sz.Pad; row.style.paddingRight = sz.Line + sz.Pad;
             Ui.SetRadius(row, sz.Radius);
             Facet.Paint.Look(row, RowFill);
             Ui.Text(label, row, sz.Body).style.flexShrink = 1f;
@@ -223,7 +226,7 @@ namespace PrismLib.UI.Toolkit
             Facet.Paint.Look(b, RowButton);
             dot = new VisualElement { pickingMode = PickingMode.Ignore };
             dot.style.position = Position.Absolute;
-            dot.style.right = sz.Gap + (FieldWidth - Dot) / 2f;   // under the middle of the value boxes above it
+            dot.style.right = sz.Pad;   // its right edge under the numbers' above it (the button's border is the Line)
             dot.style.top = (sz.RowHeight - Dot) / 2f - sz.Line;
             dot.style.width = Dot; dot.style.height = Dot;
             Ui.SetRadius(dot, Dot / 2f);
@@ -245,17 +248,17 @@ namespace PrismLib.UI.Toolkit
 
         /// A number's row. `label` names the field (layout-<label>), `says` is what the row says when that is longer.
         /* A value's row is a slider as a menu's is: the row is the track, filled from its left as far as the value, with the
-           number in its box at the right for typing. A press or a drag anywhere on the row but the box sets the value, one
-           undo step a drag. The track ends where the box begins, so the fill's end is never under it. */
+           number as plain text at the right for typing. A press or a drag anywhere on the row but the number sets the value,
+           one undo step a drag. The fill is the theme's slider fill, and runs the row's whole width. */
         private sealed class Slide
         {
             public VisualElement Row, Fill, Grip, Name;
             public Func<float> Min, Max;
-            public float Value, Box;
+            public float Value;
             public void Set(float v)
             {
                 Value = v;
-                float w = Row.layout.width - Box, lo = Min(), hi = Max();
+                float w = Row.layout.width, lo = Min(), hi = Max();
                 if (float.IsNaN(w) || w <= 0f || hi <= lo) return;
                 float end = Mathf.Max(6f, Mathf.Clamp01((v - lo) / (hi - lo)) * w);
                 Fill.style.width = end;
@@ -272,20 +275,21 @@ namespace PrismLib.UI.Toolkit
             Slide slide = null;
             if (min != null && max != null)
             {
-                slide = new Slide { Row = row, Name = row[0], Min = min, Max = max, Box = FieldWidth + 2f * sz.Gap };
+                slide = new Slide { Row = row, Name = row[0], Min = min, Max = max };
                 row.name = "layout-slide";
                 row.style.overflow = Overflow.Hidden;
                 row[0].pickingMode = PickingMode.Ignore;   // the name: a press on it is a press on the track
                 slide.Fill = new VisualElement { pickingMode = PickingMode.Ignore };
                 slide.Fill.style.position = Position.Absolute;
                 slide.Fill.style.left = 0f; slide.Fill.style.top = 0f; slide.Fill.style.bottom = 0f;
-                slide.Fill.style.backgroundColor = Color.Lerp(_pt[Facet.Role.Row], _pt[Facet.Role.Accent], 0.4f);
+                var fill = _pt.Looks.Fill != null && _pt.Looks.Fill.Bg.HasValue ? _pt.Looks.Fill.Bg.Value : Facet.Role.Accent;
+                slide.Fill.style.backgroundColor = _pt[fill];
                 Ui.SetRadius(slide.Fill, sz.Radius);
                 var grip = new VisualElement { pickingMode = PickingMode.Ignore };
                 grip.style.position = Position.Absolute;
                 grip.style.right = 3f; grip.style.width = 2f;
                 grip.style.top = Length.Percent(28f); grip.style.bottom = Length.Percent(28f);
-                grip.style.backgroundColor = _pt[Facet.Role.Accent];
+                grip.style.backgroundColor = _pt[fill == Facet.Role.Accent ? Facet.Role.AccentText : Facet.Role.Accent];
                 Ui.SetRadius(grip, 1f);
                 slide.Fill.Add(grip);
                 slide.Grip = grip;
@@ -296,7 +300,7 @@ namespace PrismLib.UI.Toolkit
                 Action<Vector2> to = at =>
                 {
                     var f = _selected;
-                    float w = row.layout.width - slide.Box, lo = min(), hi = max();
+                    float w = row.layout.width, lo = min(), hi = max();
                     if (f == null || w <= 0f || hi <= lo) return;
                     float v = lo + Mathf.Clamp01(row.WorldToLocal(at).x / w) * (hi - lo);
                     v = Mathf.Clamp(Mathf.Round(v / step) * step, lo, hi);
@@ -323,13 +327,21 @@ namespace PrismLib.UI.Toolkit
                 row.RegisterCallback<PointerCaptureOutEvent>(_ => { if (held) { held = false; if (_selected != null) EndGesture(_selected); } });
             }
             var tf = new TextField { name = "layout-" + label.ToLowerInvariant().Replace(' ', '-').Replace("%", "pct"), userData = slide };
-            tf.style.width = FieldWidth;
+            tf.style.width = sz.NumberWidth;
             tf.style.height = sz.RowHeight - 2f * sz.Gap;
             tf.style.flexShrink = 0f;
             tf.style.marginLeft = sz.Gap; tf.style.marginRight = 0f; tf.style.marginTop = 0f; tf.style.marginBottom = 0f;
-            // The number stands in the middle of its box, as a value does in a menu row. The alignment is the input's own.
-            Skin.When<TextField>(tf, t => { Skin.Field(t); foreach (var part in t.Query<VisualElement>().ToList()) part.style.unityTextAlign = TextAnchor.MiddleCenter; });
-            tf.style.fontSize = sz.Small;
+            tf.style.fontSize = sz.Body;
+            Skin.When<TextField>(tf, t =>
+            {
+                Skin.Field(t);
+                var input = t.Q(className: "unity-base-text-field__input") ?? t.Q("unity-text-input");
+                if (input == null) return;
+                Facet.Paint.Look(input, ValueText);
+                input.style.paddingRight = 0f;
+                foreach (var part in input.Query<VisualElement>().ToList()) part.style.unityTextAlign = TextAnchor.MiddleRight;
+                input.style.unityTextAlign = TextAnchor.MiddleRight;
+            });
 
             // Commit only what was typed: the shown text is rounded, so committing it on every blur
             // would nudge the value and add an undo step for nothing. Escape puts the text back.
@@ -369,11 +381,10 @@ namespace PrismLib.UI.Toolkit
             var row = PanelRow("Anchor");
             row.style.paddingTop = sz.Gap; row.style.paddingBottom = sz.Gap;
             // Three explicit rows: a wrapping row of 9 cells relied on the cells' exact outer width
-            // (the button skin's border made it 2 columns). The grid is as wide as a value box and sits under them.
+            // (the button skin's border made it 2 columns).
             var grid = new VisualElement();
             grid.style.flexShrink = 0f;
-            grid.style.width = FieldWidth;
-            grid.style.alignItems = Align.Center;
+            grid.style.marginRight = -2f;   // the last column's own margin: its cells end where the numbers do
             row.Add(grid);
             VisualElement line = null;
             _anchorCells = new VisualElement[9];
