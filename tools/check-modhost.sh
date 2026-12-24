@@ -214,7 +214,12 @@ public static class T {   // public: XmlSerializer reads only public types
         Chmod("555", h.Data);
         h.SaveSettings(new Settings());
         Chmod("755", h.Data);
-        Check(Read(h.Data, "Settings.xml") == "mine" && warnings.Count == 2, "settings-save-fails: a folder that can't be written is a warning");
+        Check(Read(h.Data, "Settings.xml").Contains("<Settings") && warnings.Count == 1, "settings-save-fails: a file that can't be replaced is written in place");
+        Put(h.Data, "Settings.xml", "mine");
+        Chmod("444", Path.Combine(h.Data, "Settings.xml")); Chmod("555", h.Data);
+        h.SaveSettings(new Settings());
+        Chmod("755", h.Data);
+        Check(Read(h.Data, "Settings.xml") == "mine" && warnings.Count == 2, "settings-save-fails: a file that can't be written at all is a warning");
     }
 
     static void NothingThere() {
