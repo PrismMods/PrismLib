@@ -241,18 +241,18 @@ mono "$W/t.exe" "$W/games"
 BAD=$?
 set -e
 
-# Two MelonLoader mods, each a flat DLL in Mods/ with its own PrismLib.UI in <Mod>Files/. The one
+# Two MelonLoader mods, each a flat DLL in Mods/ with its own PrismLib.UI in <Mod>Files/$LIBS. The one
 # with the older copy starts first.
-G="$W/ml"
-mkdir -p "$G/Mods/OldFiles" "$G/Mods/NewFiles" "$W/f/1" "$W/f/2"
+G="$W/ml" LIBS=Runtime/versions/UserLibs
+mkdir -p "$G/Mods/OldFiles/$LIBS" "$G/Mods/NewFiles/$LIBS" "$W/f/1" "$W/f/2"
 for v in 1 2; do
     echo "[assembly: System.Reflection.AssemblyVersion(\"1.$v.0.0\")] namespace PrismLib.UI { public static class Probe { public static int Hits; } }" > "$W/ui.cs"
     mcs -target:library -out:"$W/f/$v/PrismLib.UI.dll" "$W/ui.cs"
 done
 echo '[assembly: System.Reflection.AssemblyVersion("0.2.0.0")] public static class FacetProbe { public static int Hits; }' > "$W/facet.cs"
 mcs -target:library -out:"$W/f/Facet.0.2.dll" "$W/facet.cs"
-cp "$W/f/1/PrismLib.UI.dll" "$W/f/Facet.0.2.dll" "$G/Mods/OldFiles/"
-cp "$W/f/2/PrismLib.UI.dll" "$W/f/Facet.0.2.dll" "$G/Mods/NewFiles/"
+cp "$W/f/1/PrismLib.UI.dll" "$W/f/Facet.0.2.dll" "$G/Mods/OldFiles/$LIBS/"
+cp "$W/f/2/PrismLib.UI.dll" "$W/f/Facet.0.2.dll" "$G/Mods/NewFiles/$LIBS/"
 cat > "$W/loader.cs" <<'CS'
 using System.IO;
 using System.Reflection;
@@ -307,7 +307,7 @@ static class R {
         foreach (var n in new[] { "PrismLib.UI", "Facet.0.2" })
             Check(AppDomain.CurrentDomain.GetAssemblies().Count(x => x.GetName().Name == n) == 1, "resolve-one-copy: one " + n + " is loaded");
         foreach (var d in new[] { "OldFiles", "NewFiles" })
-            Check(AssemblyName.GetAssemblyName(Path.Combine(a[0], "Mods", d, "PrismLib.UI.dll")).Version.ToString() == "1.2.0.0", "resolve-one-copy: " + d + " holds 1.2 on disk");
+            Check(AssemblyName.GetAssemblyName(Path.Combine(a[0], "Mods", d, "Runtime/versions/UserLibs/PrismLib.UI.dll")).Version.ToString() == "1.2.0.0", "resolve-one-copy: " + d + " holds 1.2 on disk");
         return bad;
     }
 }
