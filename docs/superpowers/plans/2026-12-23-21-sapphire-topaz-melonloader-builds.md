@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** written 2026-12-23. Task 1 is done (`54d85bf`); Task 9 is in progress. The user settled decisions 1 to 8 on 2026-12-23 ("Use the defaults"). Decision 9 is open and blocks only Task 10. The user said to go on with the next tasks on 2026-12-24.
+**Status:** written 2026-12-23. Tasks 1 to 4, 6, 7 and 9 are done, checked without the game, reviewed and fixed (see "Review of tasks 1 to 7"). Nothing has run in the game yet: Tasks 5 and 8 come next, then Task 10. The user settled decisions 1 to 8 on 2026-12-23 ("Use the defaults"). Decision 9 is open and blocks only Task 10. The user said to go on with the next tasks on 2026-12-24.
 
 **Goal:** Sapphire and Topaz each ship a second build that MelonLoader (ML) loads directly, without UMMBridge, from the same source tree and at the same version as the Unity Mod Manager (UMM) build.
 
@@ -88,7 +88,7 @@ Two other approaches were rejected:
 
 | Moment | UMM build (unchanged) | ML build |
 |---|---|---|
-| Start | `Startup.Load`: `SyncUi`, `Setup`; then UMM calls `OnToggle(true)` | `OnInitializeMelon`: resolver, `SyncUi`, take over the UMM copy's files, `Setup`, `SetEnabled(true)` |
+| Start | `Startup.Load`: `SyncUi`, `Setup`; then UMM calls `OnToggle(true)` | `OnEarlyInitializeMelon`: resolver, `SyncUi`, take over the UMM copy's files, turn that copy off. `OnInitializeMelon`: `Setup`, `SetEnabled(true)` |
 | UI not ready yet | Existing deferred start on the first scene load | Same code |
 | Per frame | Own ticker | Own ticker |
 | On/off switch | UMM's checkbox | None: MelonLoader has no such switch. Topaz's own master switch and Sapphire's corner switch stay |
@@ -101,10 +101,12 @@ Two other approaches were rejected:
 
 ```
 <game>/Mods/Topaz.dll                      the mod (assembly name Topaz, as in the UMM build)
-<game>/Mods/TopazFiles/PrismLib.UI.dll     shipped files; every update replaces them
-<game>/Mods/TopazFiles/Facet.0.2.dll
-<game>/Mods/TopazFiles/PrismLib.bundle
-<game>/Mods/TopazFiles/Resources/…
+<game>/Mods/TopazFiles/                    shipped files; every update replaces them
+    manifest.json                          MelonLoader skips a folder without one
+    Runtime/versions/UserLibs/PrismLib.UI.dll
+    Runtime/versions/UserLibs/Facet.0.2.dll
+    PrismLib.bundle
+    Resources/…
 <game>/UserData/Topaz/…                    the player's files; never in a zip
 <game>/Mods/PrismLib/PrismLib.dll          the shared copy, installed by PrismBootstrap as today
 ```
@@ -113,9 +115,11 @@ This differs from CamDisplay, which puts `PrismLib.UI.dll` and Facet in `UserLib
 - The Client records every path a zip placed. Removing, turning off or updating one mod removes its recorded `UserLibs/PrismLib.UI.dll`, which the other suite mods need too (`core/lib/src/mod_ops.dart`, `remove`).
 - On an update, files under `UserData/` always win over the new ones (`_restoreUserFiles`). Shipped fonts and `PrismLib.bundle` in there would stay at the first installed version for good.
 
-With a folder per mod, nothing is shared on disk, `SyncUi` keeps the copies level as it does for UMM, and the zip never touches the player's files. The price is a small resolver in the ML entry, because `PrismBootstrap.Resolve` looks beside the DLL, which for an ML mod is `Mods/` itself.
+With a folder per mod, nothing is shared on disk, `SyncUi` keeps the copies level as it does for UMM, and the zip never touches the player's files.
 
-One limit remains: MelonLoader loads `UserLibs/` before any mod. If CamDisplay's ML build left an older `PrismLib.UI.dll` there, the first launch runs that copy and the newer one takes over at the next launch. This is how `SyncUi` already behaves.
+Every part of `Runtime/versions/UserLibs` counts. MelonLoader looks at each type of a mod before the mod's own code runs, so PrismLib.UI must be found by then. Below a folder with a `manifest.json` it loads what is in a folder named `UserLibs` before any mod, and takes the newest copy of all mods. `<mod>/Runtime/versions/<any name>/` is a place `SyncUi` already keeps level, so `PrismBootstrap.cs` did not change. A small resolver in the ML entry stays, for Celestine's stand-in MelonLoader and for a MelonLoader set to skip subfolders. `tools/check-mlzip.sh <zip> <Mod>` loads a release zip the way MelonLoader does and fails when a type cannot be found.
+
+The copy that CamDisplay's ML build puts in the game's own `UserLibs/` takes part in the same choice, so an older one there does no harm.
 
 The assembly name stays `Topaz` / `Sapphire` in both builds, because released Sapphire versions find Topaz by that name for Edit mode (`Sapphire/Sapphire/Util/Tweaks.cs` L51).
 
@@ -224,6 +228,11 @@ public sealed class PrismModHost
 
 ### Task 2: Sapphire on the host, UMM build only
 
+**Done** 2026-12-24 (PrismLib `f5142a2`, `aac6973`; Sapphire `54ece8a`, `441c9ad`). Different from the text below:
+- `LoadSettings<T>()` and `SaveSettings<T>(T)` are on `PrismModHost`, not on each mod's `Settings`: both mods need the same code, and `check-modhost.sh` can test it there. The save goes through a temporary file. `MainClass.SaveSettings()` keeps its name in Sapphire.
+- No `tools/settings-check`. A throwaway program ran the real `Settings.xml` through the old and the new DLL: the saved files are the same, byte for byte (Topaz too).
+- `Startup.cs` also calls `ImportUserFiles()`, which "Design" 4 asks for and this task forgot to list.
+
 **Files:**
 - Create: `Sapphire/Sapphire/Util/PrismModHost.cs` (copy of Task 1's file)
 - Modify: `Sapphire/Sapphire/Startup.cs`, `MainClass.cs`, `Settings/Settings.cs`, `Util/ModReload.cs`, `UI/Menu/Pages.cs:388`, `Util/PrismBridge.cs:31-46`, `Util/FontLoader.cs:213-236`
@@ -233,24 +242,26 @@ public sealed class PrismModHost
 - Consumes: `PrismModHost` (Task 1).
 - Produces, and Task 6 gives Topaz the same: `MainClass.Host`, `MainClass.Logger => Host`, `MainClass.ModPath => Host.Data`, `static void Setup(PrismModHost)`, `static void SetEnabled(bool)`, `static void PersistNow()`, `static void Unload()`, `static Settings Settings.Load(string dir, Action<string> warn)`, `void Settings.Save(string dir)`, `FontLoader.ScanFonts(string dataDir, string payloadDir)`.
 
-- [ ] **Step 1: Save the baseline.** Build the current UMM DLL. Keep it, the output of `tools/refcheck/check.sh` on it, and a copy of a real `Settings.xml`.
-- [ ] **Step 2: Move the UMM glue into `Startup.cs`:** `[EnableReloading]`, `OnToggle`, `OnGUI`, `OnSaveGUI`, `OnUnload`, and the `ModEntry` that `ModReload.Request` needs, passed as `Host.Reload`. After this, only `Startup.cs` and `ModReload.cs` name UMM types. `PrismBootstrap.SyncUi()` stays the first call.
-- [ ] **Step 3: Replace the settings base class.** `Load` and `Save` use `XmlSerializer` on `<dir>/Settings.xml`. When the file cannot be read, copy it to `Settings.xml.bad`, warn, and start from defaults. UMM starts from defaults too, but its next save overwrites the player's file.
-- [ ] **Step 4: Pass the folders instead of guessing them.** `PrismBridge.Init` gives `Ensure` `Host.ModsRoot` and `Host.Payload/PrismLib.bundle`. `ScanFonts` reads `Fonts/` from the data folder and `Resources/` from the payload folder.
-- [ ] **Step 5: Verify.**
+- [x] **Step 1: Save the baseline.** Build the current UMM DLL. Keep it, the output of `tools/refcheck/check.sh` on it, and a copy of a real `Settings.xml`.
+- [x] **Step 2: Move the UMM glue into `Startup.cs`:** `[EnableReloading]`, `OnToggle`, `OnGUI`, `OnSaveGUI`, `OnUnload`, and the `ModEntry` that `ModReload.Request` needs, passed as `Host.Reload`. After this, only `Startup.cs` and `ModReload.cs` name UMM types. `PrismBootstrap.SyncUi()` stays the first call.
+- [x] **Step 3: Replace the settings base class.** `Load` and `Save` use `XmlSerializer` on `<dir>/Settings.xml`. When the file cannot be read, copy it to `Settings.xml.bad`, warn, and start from defaults. UMM starts from defaults too, but its next save overwrites the player's file.
+- [x] **Step 4: Pass the folders instead of guessing them.** `PrismBridge.Init` gives `Ensure` `Host.ModsRoot` and `Host.Payload/PrismLib.bundle`. `ScanFonts` reads `Fonts/` from the data folder and `Resources/` from the payload folder.
+- [x] **Step 5: Verify.**
   - `grep -rln UnityModManager Sapphire/Sapphire --include='*.cs'` lists only `Startup.cs` and `ModReload.cs`.
   - The UMM build has 0 errors, and `refcheck` prints the same lines as the baseline.
   - Loading and saving the real `Settings.xml` through the new code gives a file with the same elements and values. Do this in a small `tools/settings-check` program that references the built DLL.
   - The other `tools/*-check` programs still pass.
-- [ ] **Step 6: Commit.**
+- [x] **Step 6: Commit.**
 
 ### Task 3: Sapphire ML build
+
+**Done** 2026-12-24 (Sapphire `fc3e06c`, `64eb616`). `refcheck` stopped at the first patch attribute on a Celestine install, because it did not look there for Harmony; it now runs to the end. Old build, UMM build and ML build give the same 111 lines, most of them Facet types it has no copy of.
 
 **Files:**
 - Create: `Sapphire/Sapphire/LoaderMl.cs`
 - Modify: `Sapphire/Sapphire/Sapphire.csproj`, `Sapphire/tools/refcheck/RefCheck.cs` (add `MelonLoader` to the `Skip` set)
 
-- [ ] **Step 1: Add `LoaderTarget` to the csproj.** This is the fragment that built. `MelonDll` defaults to the game's `MelonLoader/net35/MelonLoader.dll`, else `../../Celestine/vendor/melonloader/MelonLoader.dll`. Do not build against `celestine/MelonLoader.dll`: that is Celestine's own stand-in.
+- [x] **Step 1: Add `LoaderTarget` to the csproj.** This is the fragment that built. `MelonDll` defaults to the game's `MelonLoader/net35/MelonLoader.dll`, else `../../Celestine/vendor/melonloader/MelonLoader.dll`. Do not build against `celestine/MelonLoader.dll`: that is Celestine's own stand-in.
 
 ```xml
 <PropertyGroup>
@@ -275,31 +286,53 @@ public sealed class PrismModHost
 
   The existing `0Harmony` and `UnityModManager` references get the condition `'$(LoaderTarget)' != 'ML'`.
 
-- [ ] **Step 2: Write `LoaderMl.cs`.**
+- [x] **Step 2: Write `LoaderMl.cs`.**
   - First lines `extern alias ML;` and `using ML::MelonLoader;`. The alias is what lets the rest of the code keep writing `Harmony`.
   - Attributes: `MelonInfo(typeof(Sapphire.LoaderMl), "Sapphire", "<version>", "PrismMods", "https://github.com/PrismMods/Sapphire")`, `MelonGame("7th Beat Games", "A Dance of Fire and Ice")`, `HarmonyDontPatchAll`.
   - `OnInitializeMelon`, in this order: create the host, `ResolvePayload()`, `PrismBootstrap.SyncUi()`, `ImportUserFiles()`, `RetireUmmCopy()`, then a separate `NoInlining` method with `MainClass.Setup(host)` and `MainClass.SetEnabled(true)`. No field or signature in this class may use a PrismLib.UI or Facet type.
   - `OnDeinitializeMelon`: `MainClass.Unload()`.
   - `OtherMods` is not needed here (Topaz only).
-- [ ] **Step 3: Build both targets, then UMM once more.** Expected: 0 errors each time. `monodis --assemblyref` on the ML DLL lists `MelonLoader` and not `UnityModManager`; on the UMM DLL it is the other way round.
-- [ ] **Step 4: Run `tools/refcheck/check.sh bin/ml/Release/Sapphire.dll`.** Expected: the same lines as the UMM build.
-- [ ] **Step 5: Commit.**
+- [x] **Step 3: Build both targets, then UMM once more.** Expected: 0 errors each time. `monodis --assemblyref` on the ML DLL lists `MelonLoader` and not `UnityModManager`; on the UMM DLL it is the other way round.
+- [x] **Step 4: Run `tools/refcheck/check.sh bin/ml/Release/Sapphire.dll`.** Expected: the same lines as the UMM build.
+- [x] **Step 5: Commit.**
 
 ### Task 4: Sapphire updater and scripts
+
+**Done** 2026-12-24 (Sapphire `b78d731`, `6c33c80`). Different from the text below:
+- No `PickAsset`: `UpdateService.Newest(json)` picks the release and the zip, and `tools/updater-check` tests that.
+- The list of shipped files is in `tools/payload.sh`, used by both scripts.
+- `deploy.sh` has not been run. Its loader choice was tested on its own, and the files it copies are the ones `release.sh` packs.
+- The README tells players to copy the two items out of the zip's `Mods` folder. On macOS, copying the folder itself would replace the player's `Mods` with every mod in it.
 
 **Files:**
 - Modify: `Sapphire/Sapphire/Util/UpdateService.cs:140-165, 225-250`, `Sapphire/deploy.sh`, `Sapphire/release.sh`, `Sapphire/README.md`
 
-- [ ] **Step 1: Make the updater build-aware.** Move the choice of file into `internal static string PickAsset(IEnumerable<string> names, string prefix)`: the first name that starts with `prefix` and ends with `.zip`, ignoring case. The caller passes `Host.AssetPrefix`. `DoInstall` unpacks into `Host.InstallRoot`.
-- [ ] **Step 2: Test it** in `Sapphire/tools/updater-check` (compile `UpdateService`'s pure part from source, as the other checks do):
+- [x] **Step 1: Make the updater build-aware.** Move the choice of file into `internal static string PickAsset(IEnumerable<string> names, string prefix)`: the first name that starts with `prefix` and ends with `.zip`, ignoring case. The caller passes `Host.AssetPrefix`. `DoInstall` unpacks into `Host.InstallRoot`.
+- [x] **Step 2: Test it** in `Sapphire/tools/updater-check` (compile `UpdateService`'s pure part from source, as the other checks do):
   - `["ML-Sapphire-1.0.0.zip", "Sapphire-1.0.0.zip"]`, in both orders: prefix `Sapphire` gives the UMM zip and prefix `ML-Sapphire` gives the ML zip.
   - Only the UMM zip present, prefix `ML-Sapphire`: null, and no update is offered.
   - Unpacking a test ML zip into a temporary game folder leaves `UserData/Sapphire/Settings.xml` untouched.
-- [ ] **Step 3: `deploy.sh [UMM|ML]`.** Default: `ML` when `MelonLoader/net35/MelonLoader.dll` exists and `UMMMods/` holds no Sapphire, else `UMM`. The ML path copies `Mods/Sapphire.dll` and `Mods/SapphireFiles/`, and never touches `UserData/`.
-- [ ] **Step 4: `release.sh`.** Stamp the version into `LoaderMl.cs`'s `MelonInfo` along with `Info.json`. Build both targets. Write `ML-Sapphire-<version>.zip` with `Mods/Sapphire.dll` and `Mods/SapphireFiles/{PrismLib.UI.dll,Facet.0.2.dll,PrismLib.bundle,Resources/}` at its root. Stop unless the ML DLL references MelonLoader, the UMM DLL does not, and `MelonInfo` carries the version. List both zips in the printed `gh release create` line. `release.sh modlist` adds `--file "melonloader=$ML_URL"`.
-- [ ] **Step 5: Build a tester zip of each kind** (no version argument, so nothing is bumped) and compare `unzip -l` with the layout in "Files on disk".
-- [ ] **Step 6: README.** Install steps for MelonLoader, per OS. "Use one build, not both." Where settings live. How to go back to the UMM build.
-- [ ] **Step 7: Commit.**
+- [x] **Step 3: `deploy.sh [UMM|ML]`.** Default: `ML` when `MelonLoader/net35/MelonLoader.dll` exists and `UMMMods/` holds no Sapphire, else `UMM`. The ML path copies `Mods/Sapphire.dll` and `Mods/SapphireFiles/`, and never touches `UserData/`.
+- [x] **Step 4: `release.sh`.** Stamp the version into `LoaderMl.cs`'s `MelonInfo` along with `Info.json`. Build both targets. Write `ML-Sapphire-<version>.zip` with `Mods/Sapphire.dll` and `Mods/SapphireFiles/{PrismLib.UI.dll,Facet.0.2.dll,PrismLib.bundle,Resources/}` at its root. Stop unless the ML DLL references MelonLoader, the UMM DLL does not, and `MelonInfo` carries the version. List both zips in the printed `gh release create` line. `release.sh modlist` adds `--file "melonloader=$ML_URL"`.
+- [x] **Step 5: Build a tester zip of each kind** (no version argument, so nothing is bumped) and compare `unzip -l` with the layout in "Files on disk".
+- [x] **Step 6: README.** Install steps for MelonLoader, per OS. "Use one build, not both." Where settings live. How to go back to the UMM build.
+- [x] **Step 7: Commit.**
+
+### Review of tasks 1 to 7
+
+A fresh reviewer read the changes of both mods on 2026-12-24. Fixed the same day (PrismLib `9a0e38b`, `9eac1c8`; Sapphire `900f3ff` to `610349d`; Topaz `16c72c2` to `8c25b65`):
+- **Critical, ML builds:** PrismLib.UI was found too late, so the menu's types failed for the whole session. Shown on the real zips with `check-mlzip.sh`, then fixed by the layout in "Design" 3.
+- The UMM copy was turned off one launch late when UMMBridge is installed. The entry now does it in `OnEarlyInitializeMelon`.
+- `release.sh` refused 10-character versions, and `release.sh modlist` refused a release without an ML zip.
+- The READMEs told players to copy into `Mods` before MelonLoader had made that folder.
+- `SaveSettings` had no way out when a file can be written but not replaced, as a Topaz comment reports for Wine. It now writes in place, as UMM does.
+- Topaz saves once more before it closes its editors, in case closing them fails while the game quits.
+
+Left as it is:
+- The first ML start copies Sapphire's `Backups/` on the main thread. With large backups that start is slow, once, and they take up the space twice.
+- A file that cannot be copied then is not tried again. A warning names it, and the original stays. Holding back the settings until every file copies would be worse.
+- On ML, Topaz knows other ML mods by name, but of the UMM mods under UMMBridge only Sapphire. Its game font option can change the text of the others.
+- MelonLoader 0.7.0 looks for `UserLibs` one level below the manifest only, so the menu would still fail there. Celestine Client installs 0.7.3.
 
 ### Task 5: Sapphire in game
 
@@ -314,26 +347,30 @@ Launch through Celestine Client (skill `adofai-launch`), read logs with `adofai-
 
 ### Task 6: Topaz on the host, UMM build only
 
+**Done** 2026-12-24 (Topaz `54ab452`), before Task 5 and not after it as planned: Task 5 needs the game. A fault found there has to be fixed in both mods.
+
 Same as Task 2, for Topaz's files in the table under "Design" 1. The Topaz-only parts:
 
-- [ ] **Step 1: Baseline**, then `PrismModHost.cs` into `Topaz/Topaz/Util/`, added to a new `check-vendored.sh` call in `deploy.sh` and `release.sh` that covers `PrismBootstrap.cs` too. Topaz has no such check today.
-- [ ] **Step 2: Lifecycle.** `Unload()` closes `LocationEditor` and `GameUiEditor` first, as `OnUnload` does now. `PersistNow()` saves key counts, then settings. `FromBismuth.Run` stays before the settings load.
-- [ ] **Step 3: `GameFontApplier.Scope.cs:103-123`** takes its ids from `Host.OtherMods`. UMM passes its mod list. "Sapphire" is now always included, not only when the list is empty. Add `MelonLoader` to the assembly names at L160.
-- [ ] **Step 4: Verify** as in Task 2 Step 5, plus `./test.sh` ending in `ALL PASS`. Add `../Topaz/Util/PrismModHost.cs` to `Topaz.Tests.csproj` only if a test there needs it.
-- [ ] **Step 5: Commit.**
+- [x] **Step 1: Baseline**, then `PrismModHost.cs` into `Topaz/Topaz/Util/`, added to a new `check-vendored.sh` call in `deploy.sh` and `release.sh` that covers `PrismBootstrap.cs` too. Topaz has no such check today.
+- [x] **Step 2: Lifecycle.** `Unload()` closes `LocationEditor` and `GameUiEditor` first, as `OnUnload` does now. `PersistNow()` saves key counts, then settings. `FromBismuth.Run` stays before the settings load.
+- [x] **Step 3: `GameFontApplier.Scope.cs:103-123`** takes its ids from `Host.OtherMods`. UMM passes its mod list. "Sapphire" is now always included, not only when the list is empty. Add `MelonLoader` to the assembly names at L160.
+- [x] **Step 4: Verify** as in Task 2 Step 5, plus `./test.sh` ending in `ALL PASS`. Add `../Topaz/Util/PrismModHost.cs` to `Topaz.Tests.csproj` only if a test there needs it.
+- [x] **Step 5: Commit.**
 
 ### Task 7: Topaz ML build, updater and scripts
+
+**Done** 2026-12-24 (Topaz `02a4d01`, `f61144c`, `e3f12ee`). `ReleaseAsset.Pick` and `ReleaseAsset.Target` are tested in `Topaz.Tests`. `release-linux.sh` builds only `Topaz.zip`, and says so, when there is no `MelonLoader.dll`; it was not run on Linux.
 
 **Files:**
 - Create: `Topaz/Topaz/LoaderMl.cs`
 - Modify: `Topaz/Topaz/Topaz.csproj`, `Util/UpdateChecker.cs:100-130, 297-345, 371-440, 466-480`, `deploy.sh`, `release.sh`, `release-linux.sh`, `README.md`, `README_kr.md`, `docs/updater.md`
 
-- [ ] **Step 1: csproj and `LoaderMl.cs`** as in Task 3, with Topaz's names. `OtherMods` returns the names in `MelonBase.RegisteredMelons`, from a separate `NoInlining` method inside a try/catch: Celestine's stand-in MelonLoader does not have that member.
-- [ ] **Step 2: Updater.** `PickAsset` as in Task 4, in its own file `Util/ReleaseAsset.cs` so `Topaz.Tests` can compile it, with the same cases using `Topaz.zip` and `ML-Topaz.zip`. On ML, `Begin` skips `DetectInstalls` and the duplicate-install window, and `Install` unpacks into `Host.InstallRoot` without stripping a top folder, taking only entries under `Mods/`.
-- [ ] **Step 3: Scripts.** As in Task 4, producing `ML-Topaz.zip`. `Repository.json` is unchanged: it is UMM's feed, and its first entry must stay on 1.4.0's `Bismuth.zip` (`docs/updater.md`). `release-linux.sh` passes `MelonDll` through, or says plainly that it builds only the UMM zip when MelonLoader's DLL is absent.
-- [ ] **Step 4: Verify.** UMM, ML, UMM builds with 0 errors. `./test.sh` ends in `ALL PASS`. `unzip -l` of both zips matches the layouts.
-- [ ] **Step 5: READMEs and `docs/updater.md`:** the install steps, and why the ML zip's name must not start with `Topaz`.
-- [ ] **Step 6: Commit.**
+- [x] **Step 1: csproj and `LoaderMl.cs`** as in Task 3, with Topaz's names. `OtherMods` returns the names in `MelonBase.RegisteredMelons`, from a separate `NoInlining` method inside a try/catch: Celestine's stand-in MelonLoader does not have that member.
+- [x] **Step 2: Updater.** `PickAsset` as in Task 4, in its own file `Util/ReleaseAsset.cs` so `Topaz.Tests` can compile it, with the same cases using `Topaz.zip` and `ML-Topaz.zip`. On ML, `Begin` skips `DetectInstalls` and the duplicate-install window, and `Install` unpacks into `Host.InstallRoot` without stripping a top folder, taking only entries under `Mods/`.
+- [x] **Step 3: Scripts.** As in Task 4, producing `ML-Topaz.zip`. `Repository.json` is unchanged: it is UMM's feed, and its first entry must stay on 1.4.0's `Bismuth.zip` (`docs/updater.md`). `release-linux.sh` passes `MelonDll` through, or says plainly that it builds only the UMM zip when MelonLoader's DLL is absent.
+- [x] **Step 4: Verify.** UMM, ML, UMM builds with 0 errors. `./test.sh` ends in `ALL PASS`. `unzip -l` of both zips matches the layouts.
+- [x] **Step 5: READMEs and `docs/updater.md`:** the install steps, and why the ML zip's name must not start with `Topaz`.
+- [x] **Step 6: Commit.**
 
 ### Task 8: Topaz in game
 
@@ -345,18 +382,27 @@ Same as Task 2, for Topaz's files in the table under "Design" 1. The Topaz-only 
 
 ### Task 9: Celestine Client carries settings across (needed before `assetMelon`)
 
+**Done** 2026-12-24 (CelestineClient `1c0a4e5`, `fad7aaa`; not released).
+
+Step 3 was simulated on throwaway folders through the Client's core code, not clicked through in the Client and not with a real loader:
+- Switching a game between MelonLoader, Celestine and UMM leaves `Mods/Topaz.dll`, `Mods/TopazFiles/` and `UserData/Topaz/` where they are, with and without a UMM copy beside them.
+- MelonLoader to Celestine leaves a UMM copy in `UMMMods/`. MelonLoader to UMM warns that the DLL will not load, and moves a UMM copy from `UMMMods/` to `Mods/`.
+- After a switch, equal version numbers mean no update is offered: the player has to install the mod again to get the other build.
+
+Known limits: the Client warns that MelonLoader won't load `Mods/PrismLib/`, which more players will see once ML builds ship; and an ML build the player copied in by hand leaves its `XFiles/` behind when the Client removes `X.dll`.
+
 **Files** (in `CelestineClient/.claude/worktrees/main`):
 - Modify: `core/lib/src/mod_ops.dart` (`upgrade`, `_restoreUserFiles`)
 - Test: `core/test/mod_ops_test.dart`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - Upgrade from `UMMMods/Topaz` (with `Settings.xml`, `keycounts.txt`, `Resources/a.ttf`, `Topaz.dll`, `Info.json`, `PrismLib.bundle`) to a zip with `Mods/Topaz.dll` and `Mods/TopazFiles/`. Afterwards `UserData/Topaz/` holds `Settings.xml` and `keycounts.txt` and nothing else.
   - The same with an existing `UserData/Topaz/Settings.xml`: the existing file stays.
   - ML build to a newer ML build: files in `Mods/TopazFiles/` are the new ones.
   - Undo of the first case brings `UMMMods/Topaz` back complete.
-- [ ] **Step 2: Implement.** When an old mod folder with an `Info.json` has no counterpart in the new version, and the new version is one of our own ML builds, copy its files to `UserData/<id>/` by the rule in "Design" 4, never overwriting.
-- [ ] **Step 3: Check by hand, in an instance:** switching a game with Topaz between UMM, MelonLoader and Celestine in the Client. This behaviour was not analysed for this plan. Write down what happens to the ML DLL, its folder and `UserData/Topaz/`.
-- [ ] **Step 4: Run the core tests and commit.** Releasing the Client is the user's call.
+- [x] **Step 2: Implement.** When an old mod folder with an `Info.json` has no counterpart in the new version, and the new version is one of our own ML builds, copy its files to `UserData/<id>/` by the rule in "Design" 4, never overwriting.
+- [x] **Step 3: Check by hand, in an instance:** switching a game with Topaz between UMM, MelonLoader and Celestine in the Client. This behaviour was not analysed for this plan. Write down what happens to the ML DLL, its folder and `UserData/Topaz/`.
+- [x] **Step 4: Run the core tests and commit.** Releasing the Client is the user's call.
 
 ### Task 10: Release and catalog (the user starts each step)
 
