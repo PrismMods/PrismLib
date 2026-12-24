@@ -58,7 +58,7 @@ for repo in $REPO_LIST; do [ -d "$repo/lib" ] && echo "repo       $repo/lib"; do
 # The bootstrap sources each repo vendors must match ours (a repo that has not adopted one yet is skipped).
 VENDORED=""
 for repo in $REPO_LIST; do
-    for f in "$repo"/*/Util/PrismBootstrap.cs "$repo"/*/Util/PrismGate.cs "$repo"/*/Util/PrismSettingRows.cs; do [ -f "$f" ] && VENDORED="$VENDORED $f"; done
+    for f in "$repo"/*/Util/PrismBootstrap.cs "$repo"/*/Util/PrismGate.cs "$repo"/*/Util/PrismSettingRows.cs "$repo"/*/Util/PrismModHost.cs; do [ -f "$f" ] && VENDORED="$VENDORED $f"; done
 done
 [ -z "$VENDORED" ] || tools/check-vendored.sh $VENDORED || echo "WARNING: copy bootstrap/ over the STALE files above"
 
