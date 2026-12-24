@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** written 2026-12-23. Task 1 is implemented and uncommitted; Tasks 2 to 10 are not started. The user settled decisions 1 to 8 on 2026-12-23 ("Use the defaults"). Decision 9 is open and blocks only Task 10. Tasks 2 to 10 still need the user's go-ahead.
+**Status:** written 2026-12-23. Task 1 is done (`54d85bf`); Task 9 is in progress. The user settled decisions 1 to 8 on 2026-12-23 ("Use the defaults"). Decision 9 is open and blocks only Task 10. The user said to go on with the next tasks on 2026-12-24.
 
 **Goal:** Sapphire and Topaz each ship a second build that MelonLoader (ML) loads directly, without UMMBridge, from the same source tree and at the same version as the Unity Mod Manager (UMM) build.
 
@@ -220,7 +220,7 @@ public sealed class PrismModHost
 - [x] **Step 2: Run it.** Expected: it fails to compile, because `PrismModHost` does not exist.
 - [x] **Step 3: Write `PrismModHost.cs`** to the interface above.
 - [x] **Step 4: Run `tools/check-modhost.sh` and `tools/check-bootstrap.sh`.** Expected: every line `ok`, exit 0.
-- [ ] **Step 5: Commit** in PrismLib. No PrismLib release is needed: the mods copy the source file.
+- [x] **Step 5: Commit** in PrismLib. No PrismLib release is needed: the mods copy the source file.
 
 ### Task 2: Sapphire on the host, UMM build only
 
