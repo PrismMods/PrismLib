@@ -56,7 +56,7 @@ everything. `Melon(…)` splits it: `Mods/<Id>.dll`, shipped files in `Mods/<Id>
   settings last, so an import cut short runs again.
 - `RetireUmmCopy` renames `Info.json` to `Info.json.disabled`, not `.retired`: Topaz's `FromBismuth`
   deletes a Bismuth folder that holds an `Info.json.retired`, player files included.
-- `tools/check-modhost.sh` pins all of it on throwaway game folders. It passes on desktop Mono 6.14 and
+- `tools/check-modhost.sh` (run by `release.sh`) pins all of it on throwaway game folders. It passes on desktop Mono 6.14 and
   on Unity 6000.3's Mono 6.13 (2026-12-23); not yet run in the game.
 - Mono matches a loaded assembly by name and ignores the version, also when it was loaded from bytes,
   and `Assembly.LoadFrom` returns the loaded one instead of a second copy (same date, both Monos).

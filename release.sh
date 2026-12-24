@@ -55,6 +55,7 @@ mono /tmp/prismlibtest.exe
 mcs -target:library -r:System.dll -out:/tmp/prismbootcheck.dll bootstrap/PrismBootstrap.cs
 echo "bootstrap compiles standalone"
 tools/check-bootstrap.sh
+tools/check-modhost.sh
 
 [ -n "$VER" ] || exit 0
 
