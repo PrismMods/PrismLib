@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Xml.Serialization;
 
 namespace PrismLib.Bootstrap
 {
@@ -69,6 +70,46 @@ namespace PrismLib.Bootstrap
             };
             Directory.CreateDirectory(host.Data);
             return host;
+        }
+
+        /* Settings.xml in the format UMM's ModSettings reads and writes, so either build takes the
+           other's file. Defaults when there is none or it can't be read. */
+        public T LoadSettings<T>() where T : class, new()
+        {
+            string path = Path.Combine(Data, SettingsFile);
+            if (!File.Exists(path)) return new T();
+            try
+            {
+                using (var file = File.OpenRead(path)) return (T)new XmlSerializer(typeof(T)).Deserialize(file);
+            }
+            catch (Exception e)
+            {
+                string kept = "";
+                // The next save replaces the file, and with it whatever could still be repaired by hand.
+                try { File.Copy(path, path + ".bad", true); kept = " The old file is kept as " + SettingsFile + ".bad."; }
+                catch { }
+                Say(Warning, "Could not read " + path + ", so the settings start from their defaults." + kept + " " + e.Message);
+                return new T();
+            }
+        }
+
+        // Through a temporary file: a crash while writing must not lose the old settings.
+        public void SaveSettings<T>(T settings) where T : class
+        {
+            string path = Path.Combine(Data, SettingsFile), tmp = path + ".tmp";
+            try
+            {
+                using (var file = new FileStream(tmp, FileMode.Create))
+                using (var text = new StreamWriter(file))
+                {
+                    new XmlSerializer(typeof(T)).Serialize(text, settings);
+                    text.Flush();
+                    file.Flush(true);
+                }
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
+            }
+            catch (Exception e) { Say(Warning, "Could not save " + path + ": " + e.Message); }
         }
 
         /* A player who switches builds keeps their files: copies them from the other build's folder

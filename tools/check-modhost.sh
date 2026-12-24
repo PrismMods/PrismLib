@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PrismModHost, offline: its folders, the settings import, retiring a UMM copy, and the payload
+# PrismModHost, offline: its folders, the settings file and import, retiring a UMM copy, and the payload
 # resolver, each against a throwaway game folder.
 #
 #   ./tools/check-modhost.sh [path/to/PrismModHost.cs]
@@ -19,7 +19,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using PrismLib.Bootstrap;
-static class T {
+public static class T {   // public: XmlSerializer reads only public types
     const string Off = "Info.json.disabled";
     static int bad, n;
     static string work;
@@ -180,6 +180,43 @@ static class T {
         Chmod("755", dir);
     }
 
+    // The shape of a mod's settings class: public fields, a list, text that XML must escape.
+    public class Settings { public int Size = 5; public string Name = "a"; public List<string> Shapes = new List<string>(); }
+    public class Broken { public int A = 1; public int Bad { get { throw new Exception("no"); } set { } } }
+
+    static void SettingsFile() {
+        string g = Game(); var h = Ml(g); string file = Path.Combine(h.Data, "Settings.xml");
+        Check(h.LoadSettings<Settings>().Size == 5 && !File.Exists(file) && warnings.Count == 0, "settings: no file gives the defaults, quietly");
+        for (int size = 7; size < 9; size++) {   // the first save creates the file, the second replaces it
+            h.SaveSettings(new Settings { Size = size, Name = "<\u00e9 & \ud55c>", Shapes = { "x", "y" } });
+            var s = h.LoadSettings<Settings>();
+            Check(s.Size == size && s.Name == "<\u00e9 & \ud55c>" && string.Join(",", s.Shapes.ToArray()) == "x,y", "settings: come back as saved (" + size + ")");
+        }
+        Check(Names(h.Data) == "Settings.xml" && warnings.Count == 0, "settings: nothing else is left behind");
+        // Files written by UMM: a StreamWriter's UTF-8, and elements this version no longer has.
+        Put(h.Data, "Settings.xml", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Settings xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <Size>9</Size>\n  <Gone>1</Gone>\n</Settings>");
+        Check(h.LoadSettings<Settings>().Size == 9 && warnings.Count == 0, "settings: a file saved through UMM loads");
+    }
+
+    static void SettingsUnreadable() {
+        string g = Game(); var h = Ml(g);
+        Put(h.Data, "Settings.xml", "<Settings><Size>7");
+        Check(h.LoadSettings<Settings>().Size == 5 && warnings.Count == 1, "settings-unreadable: the defaults, and one warning");
+        h.SaveSettings(new Settings());
+        Check(Read(h.Data, "Settings.xml.bad") == "<Settings><Size>7", "settings-unreadable: the broken file is kept beside the new one");
+    }
+
+    static void SettingsSaveFails() {
+        string g = Game(); var h = Ml(g);
+        Put(h.Data, "Settings.xml", "mine");
+        h.SaveSettings(new Broken());
+        Check(Read(h.Data, "Settings.xml") == "mine" && warnings.Count == 1, "settings-save-fails: half-written settings never replace the file");
+        Chmod("555", h.Data);
+        h.SaveSettings(new Settings());
+        Chmod("755", h.Data);
+        Check(Read(h.Data, "Settings.xml") == "mine" && warnings.Count == 2, "settings-save-fails: a folder that can't be written is a warning");
+    }
+
     static void NothingThere() {
         string g = Game();
         var h = PrismModHost.Melon("Topaz", "1.5.0", g);   // no Log or Warning set, no Mods or UMMMods
@@ -190,13 +227,14 @@ static class T {
     static int Main(string[] a) {
         work = a[0];
         foreach (var t in new Action[] { Folders, ImportFromUmmMods, ImportOnce, ImportKeepsExisting, ImportNewest, ImportForeign, ImportNeedsSettings,
-                                         OldFolderName, ImportUnreadable, ImportBack, Retire, RetireReadonly, NothingThere })
+                                         OldFolderName, ImportUnreadable, ImportBack, Retire, RetireReadonly,
+                                         SettingsFile, SettingsUnreadable, SettingsSaveFails, NothingThere })
             try { t(); } catch (Exception e) { Check(false, t.Method.Name + " threw " + e.GetType().Name + ": " + e.Message); }
         return bad;
     }
 }
 CS
-mcs -out:"$W/t.exe" "$W/t.cs" "$HOST"
+mcs -r:System.Xml.dll -out:"$W/t.exe" "$W/t.cs" "$HOST"
 mkdir -p "$W/games"
 set +e
 mono "$W/t.exe" "$W/games"
@@ -233,7 +271,7 @@ public static class Loader {
 CS
 for m in Old New; do
     [ $m = Old ] && v=1 || v=2   # each mod is built against the copy it ships
-    mcs -target:library -r:System.dll -r:"$W/f/$v/PrismLib.UI.dll" -r:"$W/f/Facet.0.2.dll" -out:"$G/Mods/$m.dll" "$W/loader.cs" "$HOST" bootstrap/PrismBootstrap.cs
+    mcs -target:library -r:System.dll -r:System.Xml.dll -r:"$W/f/$v/PrismLib.UI.dll" -r:"$W/f/Facet.0.2.dll" -out:"$G/Mods/$m.dll" "$W/loader.cs" "$HOST" bootstrap/PrismBootstrap.cs
 done
 cat > "$W/r.cs" <<'CS'
 using System;
