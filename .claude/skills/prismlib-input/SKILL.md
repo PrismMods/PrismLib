@@ -12,7 +12,8 @@ nothing else.
 
 **Keybind capture is polled by the MOD, not read from a UI event** — Tab, the arrows and Escape are
 all worth binding and all get eaten as navigation inside a panel. `SettingRow.Capture` is the hook;
-`PrismBridge.TickCapture` is the poller.
+`PrismSettingRows.Tick` is the poller. A shortcut is one row, taken in one press with the modifiers held
+(`PrismShortcut.Read`); never a second row for the modifier.
 
 **On macOS Unity's `Input` drops some letters while Option is held, and which depends on the key.**
 In-game on Unity 6 (2026-11-05), `AltDiag` (which scans every `GetKeyDown`) saw D and S arrive under
@@ -21,7 +22,7 @@ Option+D / Option+S never fired either. So `MacKeys` (PrismLib.UI)
 reads the window server on a Mac (`CGEventSourceKeyState`, focus-gated, InputGate-respecting):
 `Down` is a rising edge and must be polled **every frame**, `Held` ORs in the window server's
 modifier flags so a chord landing in one frame lines up. Never read an Alt chord's letter through
-`Input.GetKeyDown`. The chords (2026-11-06) are plain **Alt+key**: **Alt+D** debug, **Alt+P** Prism
+`Input.GetKeyDown`. The chords (2026-11-06, the player's to change since 2026-12-25) are plain **Alt+key**: **Alt+D** debug, **Alt+P** Prism
 settings, and each mod's own menu (**Alt+T** Topaz, **Alt+C** CamDisplay). No Ctrl fallbacks: the
 game's editor owns the Ctrl chords (Ctrl+S saves the level).
 `MacKeys` is newer than 0.3.10, so bridges call it behind a NoInlining wrapper and a catch (another

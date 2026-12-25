@@ -22,16 +22,66 @@ namespace PrismLib
         /// Raised when a registration overlaps an existing one: (newcomer, incumbent).
         public static event Action<KeyBinding, KeyBinding> Conflict;
 
-        /* Alt+D and Alt+P open windows the whole suite shares: every mod binds the same chord on
-           purpose and a claim picks the one that draws. Only these ids are exempt, not any matching
-           id: "SettingsPanel" is a different menu in each mod, so two of those on one key do clash. */
+        /// The Config keys of the shortcuts to the two windows the whole suite shares (Alt+P and Alt+D until the
+        /// player chooses others). A mod's own binding is kept under "keys.<mod>.<binding id>".
+        public const string SettingsWindow = "keys.SettingsPanelPrism", DebugWindow = "keys.DebugPanel";
+
+        /* Every mod binds the shared windows' shortcuts on purpose and a claim picks the one that
+           draws. Only these ids are exempt, not any matching id: "SettingsPanel" is a different menu
+           in each mod, so two of those on one key do clash. */
+        private static bool Shared(string id) => id == "DebugPanel" || id == "SettingsPanelPrism";
         private static bool Clash(KeyBinding a, KeyBinding b)
-            => a.KeyCode == b.KeyCode && a.Mods == b.Mods
-               && !(a.Id == b.Id && (a.Id == "DebugPanel" || a.Id == "SettingsPanelPrism"));
+            => a.KeyCode == b.KeyCode && a.Mods == b.Mods && !(a.Id == b.Id && Shared(a.Id));
+
+        private static string Slot(string owner, string id) => "keys." + (Shared(id) ? "" : owner + ".") + id;
+
+        /// The player's choice for the binding kept under `slot`, as text: "Alt+P", "Ctrl+Shift+F5". Every binding of it
+        /// follows. False, with nothing changed, when it is no shortcut, when another binding has it, or when it is a key
+        /// alone (or with Shift) other than F1 to F15: that would open the window in the middle of typing.
+        public static bool Choose(string slot, string chord)
+        {
+            int key; KeyMods mods;
+            if (!TryRead(chord, out key, out mods)) return false;
+            if ((mods & ~KeyMods.Shift) == 0 && (key < 282 || key > 296)) return false;
+            lock (_lock)
+            {
+                foreach (var o in _binds)
+                    if (o.KeyCode == key && o.Mods == mods && Slot(o.Owner, o.Id) != slot)
+                    {
+                        Prism.Log("PrismLib: " + chord + " is taken by " + o);
+                        return false;
+                    }
+                for (int i = 0; i < _binds.Count; i++)
+                    if (Slot(_binds[i].Owner, _binds[i].Id) == slot)
+                        _binds[i] = new KeyBinding(_binds[i].Owner, _binds[i].Id, key, mods, _binds[i].Label);
+            }
+            Config.Set(slot, chord);
+            return true;
+        }
+
+        // KeyName backwards: PrismLib knows no key's name of its own.
+        private static bool TryRead(string chord, out int key, out KeyMods mods)
+        {
+            key = 0; mods = KeyMods.None;
+            string[] parts = (chord ?? "").Split('+');
+            for (int i = 0; i < parts.Length - 1; i++)
+            {
+                KeyMods m;
+                if (!Enum.TryParse(parts[i], out m) || !Enum.IsDefined(typeof(KeyMods), m)) return false;
+                mods |= m;
+            }
+            string name = parts[parts.Length - 1];
+            for (key = 1; key < 330; key++)
+                try { if (KeyName(key) == name) return true; } catch { }
+            return false;
+        }
 
         internal static KeyBinding Register(ModHandle mod, string id, int keyCode, KeyMods mods, string label)
         {
-            var b = new KeyBinding(mod != null ? mod.Id : "?", id, keyCode, mods, label);
+            string owner = mod != null ? mod.Id : "?";
+            int key; KeyMods held;
+            if (TryRead(Config.Get(Slot(owner, id)), out key, out held)) { keyCode = key; mods = held; }   // the player's choice over the mod's default
+            var b = new KeyBinding(owner, id, keyCode, mods, label);
             KeyBinding clash = null;
             lock (_lock)
             {

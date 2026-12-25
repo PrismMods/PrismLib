@@ -127,7 +127,9 @@ transition in every Facet-built Prism window (0-400, default 120; 0 turns animat
 wheel sends them instead of jumping; **Extra window sizes** (`window.sizes`), the sizes added to the
 game's own Resolution setting when they fit the screen. The default list holds the common 16:9 sizes, which
 a Mac's own list lacks; an empty list adds none. **Aspect ratio** (`window.ratio`, default all) narrows that
-Resolution setting to sizes of one shape.
+Resolution setting to sizes of one shape. **Prism settings** and **Prism debug window** (`Keys.SettingsWindow`,
+`Keys.DebugWindow`) are the shortcuts to the two shared windows, Alt+P and Alt+D until the player presses
+others.
 
 ## PrismLib.UI
 

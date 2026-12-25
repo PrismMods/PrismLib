@@ -97,7 +97,7 @@ namespace PrismLib
         private static void DescribeOwnSettings()
         {
             lock (_lock) { if (_ownDescribed) return; _ownDescribed = true; }
-            Settings.Register(new ModHandle("PrismLib", Version), new[]
+            var own = new List<SettingEntry>
             {
                 new SettingEntry
                 {
@@ -155,8 +155,21 @@ namespace PrismLib
                     Get = () => Math.Max(0, Array.IndexOf(Ratios, Config.Get(WindowRatioKey))),
                     Set = v => { int i = Convert.ToInt32(v); Config.Set(WindowRatioKey, i > 0 && i < Ratios.Length ? Ratios[i] : ""); },
                 },
-            });
+            };
+            own.Add(Shortcut(Keys.SettingsWindow, "Alt+P", "Prism settings", "Opens this window.", 8));
+            own.Add(Shortcut(Keys.DebugWindow, "Alt+D", "Prism debug window", "Opens the window with every Prism mod's log.", 9));
+            Settings.Register(new ModHandle("PrismLib", Version), own);
         }
+
+        private static SettingEntry Shortcut(string slot, string preset, string label, string tip, int order) => new SettingEntry
+        {
+            Id = slot, Kind = SettingKind.Shortcut, Label = label, Page = "Shortcuts",   // every mod puts its menu's here
+            Tooltip = tip + " Click, then press a key together with Ctrl, Alt or Cmd, or one of F1 to F15.",
+            Keywords = new[] { "shortcut", "hotkey", "key", "keybind" },
+            Order = int.MinValue + order,
+            Get = () => Config.Get(slot, preset),
+            Set = v => Keys.Choose(slot, Convert.ToString(v, CultureInfo.InvariantCulture)),
+        };
 
         // Bridges read the key through Config themselves, so they also work against a 0.3.9 install.
         private static int GetRestartChoice()

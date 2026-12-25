@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A mod vendors bootstrap/*.cs verbatim (PrismBootstrap.cs, PrismGate.cs, PrismSettingRows.cs,
+# A mod vendors bootstrap/*.cs verbatim (PrismBootstrap.cs, PrismGate.cs, PrismSettingRows.cs, PrismShortcut.cs,
 # PrismModHost.cs): every copy named here must be byte-identical to this repo's file of the same name.
 # Change the file here and copy it over.
 #

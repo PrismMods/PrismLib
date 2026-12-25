@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace PrismLib
 {
-    public enum SettingKind { Bool, Int, Float, Enum, Key, Colour, Text, Action }
+    /// Key is one key by its name ("F6"). Shortcut is a key with the modifiers held as it was pressed ("Ctrl+Shift+F6").
+    public enum SettingKind { Bool, Int, Float, Enum, Key, Colour, Text, Action, Shortcut }
 
     /* One setting, described rather than drawn.
 

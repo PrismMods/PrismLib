@@ -57,6 +57,7 @@ mcs -target:library -r:System.dll -out:/tmp/prismbootcheck.dll bootstrap/PrismBo
 echo "bootstrap compiles standalone"
 tools/check-bootstrap.sh
 tools/check-modhost.sh
+tools/check-shortcut.sh
 tools/check-update.sh
 
 [ -n "$VER" ] || exit 0

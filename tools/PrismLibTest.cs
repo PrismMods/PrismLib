@@ -114,7 +114,7 @@ static class PrismLibTest
         }
         Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "General" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page General in group Animation");
         Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
-        Check(string.Join(",", groups.ToArray()) == ",Animation,Animation,Updates,Window,Window", "PrismLib's rows read Show FPS, Animation, Updates and Window; the first has no heading");
+        Check(string.Join(",", groups.ToArray()) == ",Animation,Animation,Updates,Window,Window" + ",,", "PrismLib's rows read Show FPS, Animation, Updates, Window and the two shortcuts; the first and the last have no heading");
         foreach (var q in new[] { "smooth", "scroll" })
         {
             found = false;
@@ -244,6 +244,31 @@ static class PrismLibTest
         a.BindKey("SettingsPanel", 101, KeyMods.Alt, "Own menu");
         Check(a.BindKey("edit", 117, KeyMods.Ctrl | KeyMods.Alt, "Edit").ToString() == "Sapphire:edit [Ctrl+Alt+K117]", "ToString spells the modifiers via KeyName");
 
+        // The windows' shortcuts are the player's to change: one choice under one name for the shared ones, one per mod for its own.
+        byte[] wasKeys = cfg != null && File.Exists(cfg) ? File.ReadAllBytes(cfg) : null;
+        SettingEntry keyPrism = null, keyDebug = null;
+        foreach (var kv in Settings.Search(""))
+            if (kv.Key == "PrismLib") { if (kv.Value.Id == Keys.SettingsWindow) keyPrism = kv.Value; if (kv.Value.Id == Keys.DebugWindow) keyDebug = kv.Value; }
+        Check(keyPrism != null && keyDebug != null && keyPrism.Kind == SettingKind.Shortcut && keyDebug.Kind == SettingKind.Shortcut && keyPrism.Page == "Shortcuts" && keyDebug.Page == "Shortcuts", "each shared window's shortcut is a setting, on page Shortcuts");
+        Check((string)keyPrism.Get() == "Alt+P" && (string)keyDebug.Get() == "Alt+D", "Alt+P and Alt+D until one is chosen");
+        Func<string, string, string> bound = (owner, id) => { foreach (var k in Keys.All) if (k.Owner == owner && k.Id == id) return k.Mods + " " + k.KeyCode; return null; };
+        keyPrism.Set("Ctrl+Shift+K120");
+        Check((string)keyPrism.Get() == "Ctrl+Shift+K120" && Config.Get(Keys.SettingsWindow) == "Ctrl+Shift+K120", "a chosen one is kept, modifiers and all");
+        Check(bound("Topaz", "SettingsPanelPrism") == "Shift, Ctrl 120" && bound("Sapphire", "SettingsPanelPrism") == "Shift, Ctrl 120", "and every mod's binding of it follows");
+        a.BindKey("SettingsPanelPrism", 112, KeyMods.Alt, "Prism");
+        Check(bound("Sapphire", "SettingsPanelPrism") == "Shift, Ctrl 120", "a mod that binds its default later gets the chosen one");
+        Check(!Keys.Choose(Keys.SettingsWindow, "K121") && !Keys.Choose(Keys.SettingsWindow, "Shift+K121") && Keys.Choose(Keys.SettingsWindow, "K286"), "a key alone would open it while typing, so only F1 to F15 may be alone");
+        Check(!Keys.Choose(Keys.SettingsWindow, "Alt+Nothing") && !Keys.Choose(Keys.SettingsWindow, "") && !Keys.Choose(Keys.SettingsWindow, null) && !Keys.Choose(Keys.SettingsWindow, "Alt+") && (string)keyPrism.Get() == "K286", "what is no shortcut changes nothing");
+        Check(!Keys.Choose(Keys.SettingsWindow, "Alt+K100") && !Keys.Choose(Keys.SettingsWindow, "Alt+K101"), "nor does one the debug window or a mod's menu has");
+        Check(Keys.Choose("keys.Sapphire.SettingsPanel", "Cmd+K101") && bound("Sapphire", "SettingsPanel") == "Cmd 101" && Keys.Choose("keys.Sapphire.SettingsPanel", "Cmd+K101"), "a mod's own menu has its own choice, which it may keep");
+        Check(Keys.Choose(Keys.SettingsWindow, "Alt+K112"), "back to Alt+P");
+        Check(Keys.Choose("keys.Sapphire.SettingsPanel", "Alt+K101"), "and Alt+E");
+        Words.Language = () => "ko";
+        Check(new[] { keyPrism.Label, keyPrism.Tooltip, keyDebug.Label, keyDebug.Tooltip, "General", "Screen", keyPrism.Page }.All(t => Words.Own(t) != t), "their texts have Korean strings");
+        Words.Language = null;
+        foreach (var key in new[] { Keys.SettingsWindow, Keys.DebugWindow, "keys.Sapphire.SettingsPanel" }) ((Dictionary<string, string>)cache.GetValue(null)).Remove(key);
+        if (wasKeys != null) File.WriteAllBytes(cfg, wasKeys);
+
         Console.WriteLine("search");
         Check(Search.Score("Effective BPM", "Effective BPM") == 0, "an exact hit scores best");
         Check(Search.Score("Effective BPM", "eff") < Search.Score("Effective BPM", "bpm"),
@@ -312,7 +337,7 @@ static class PrismLibTest
             new SettingEntry { Id = "ui.scale", Kind = SettingKind.Float, Label = "UI scale", Get = () => 1.0 },
         });
         Check(Count(Settings.Of("Sapphire")) == 2, "an entry without a getter is dropped");
-        Check(Count(Settings.Search(null)) == 9, "an empty query returns everything from every mod (and PrismLib's own)");
+        Check(Count(Settings.Search(null)) == 11, "an empty query returns everything from every mod (and PrismLib's own)");
         var hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("bpm"));
         Check(hits.Count == 1 && hits[0].Key == "Sapphire", "search finds one setting and names its owner");
         Check(Count(Settings.Search("tempo")) == 1, "a keyword matches when the label does not");
@@ -323,7 +348,7 @@ static class PrismLibTest
         hits[0].Value.Set(true);
         Check(stored && (bool)hits[0].Value.Get(), "Get/Set round-trip through the owning mod");
         a.DescribeSettings(new SettingEntry[0]);
-        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 7, "re-describing replaces only that mod's entries");
+        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 9, "re-describing replaces only that mod's entries");
 
         Console.WriteLine("guards");
         Check(Guards.Major("2.9.8") == 2 && Guards.Major("3.4.0") == 3 && Guards.Major("10.1") == 10, "Major reads the leading integer");
