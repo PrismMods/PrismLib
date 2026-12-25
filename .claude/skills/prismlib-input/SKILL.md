@@ -32,14 +32,27 @@ mod's older PrismLib.UI may be the loaded one), falling back to `Input`.
 does not bring it to the front, and Unity's player never asks. Unity changes `isFocused` only on an
 activation event, so a game that was never active keeps the initial `true`: `[NSApp isActive]` was 0 with no
 key window while `isFocused` said true. Seen in 5 of 5 windowed Steam launches; in 15 of 15 fullscreen
-launches (Steam, its shortcut app, Celestine Client, without Steam, the .app itself) the game had the focus. `MacFocus` (ticked by
+launches (Steam, its shortcut app, Celestine Client, without Steam, the .app itself; all in fullscreen mode 1) the game had the focus. `MacFocus` (ticked by
 `InputGate.Exempt(Action)`, which every current mod calls each frame) takes the focus once, within 30 s of
 its first tick: at once if the game was never active, or after 2 s if it is fullscreen and lost the focus
-while its Space stayed on screen. It logs `MacFocus: …`. Do not use `isFocused` alone at startup to ask
+while its Space stayed on screen. It logs `MacFocus: …`, in whichever Prism mod's log or loader log, so search them all. Do not use `isFocused` alone at startup to ask
 whether the game has the keyboard. A click on the unfocused window activates the game without any code, but
 macOS keeps that first click (Unity's view has no `acceptsFirstMouse:`) and the next one reaches the game,
 windowed and fullscreen. `[NSApp activate]` did nothing while another ordinary app was in front;
 `SetFrontProcessWithOptions` worked.
+
+**The game can also be in front without being active: gray title bar, no key window, keys and clicks dead until
+the player switches to another app and back** (2026-12-24, the player's own windowed launch from Celestine Client).
+Something re-opens the game while it is still loading (the Client's "Bring the game to the front when it opens", a
+Dock click). macOS makes it the front app, but AppKit waits about a second for the activation event, logs
+`AppleEvent activation suspension timed out` and never activates the app. Most such launches escape it; why is not
+known. Confirm it with that line in `log show --info --predicate 'process == "ADanceOfFireAndIce"'`. In that state
+`lsappinfo front` names the game while `[NSApp isActive]` is 0. `SetFrontProcessWithOptions` on itself, `activate`,
+`activateIgnoringOtherApps:` and re-opening the app all do nothing, since the game already has the front;
+`makeKeyAndOrderFront:` and hide/unhide lose it. Posting the lost event to NSApp works (`NSEventTypeAppKitDefined`,
+subtype `applicationActivated`), and `MacFocus` does so whenever `[NSRunningApplication currentApplication]` is
+active and NSApp is not for 0.5 s, at any time, since it takes nothing from another app. Tested in game by dropping
+the event on purpose, windowed and fullscreen; not yet on a launch that failed by itself.
 
 **Clicks and keys sent while the game is still loading are lost, focus or not** (2026-12-24, one windowed and
 one fullscreen launch timed): the main thread freezes in steps for about 4 s after the first frame, and
