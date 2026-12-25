@@ -27,6 +27,11 @@ Build scenes (from `globalgamemanagers`): `scnSplash`, `scnLevelSelect`, `scnCLS
   (Quartz's PlayCount) counts one with no key pressed, and the game writes `currentLevel` into
   `User/data.sav` (and `data.sav.old`). A self-test that enters a level must snapshot and restore
   both. Verified 2026-11-08 (Quartz in-level self-test log; PlayCount 3 → 4 before the restore).
+- **An official level's music is not scheduled until its first key press.** `scrConductor.StartMusic`
+  runs from `scnGame.Play` in the editor (custom levels included), but outside it only once the
+  waiting level gets a key (`WaitForStartCo`, then `Start_Rewind`). Hit sounds and the count-in are
+  timed from `scrConductor.addoffset` there, so change the song offset before that call. Verified
+  2026-12-24 (Topaz `offset-pause` self-test on 1-1).
 - **Restarting a level does not change scene.** `scrController.Awake_Rewind` fires on every
   start and retry; `SceneManager.activeSceneChanged` does not. Verified 2026-11-06 (Topaz hook log
   plus CamDisplay's scene-change log over four retries).
@@ -62,6 +67,51 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   until the first playtest (3.4.0 IL, 2026-12-18; not measured in game).
 - Official levels: `scrController.levelName` is the internal name; for custom levels it is
   `"scnGame"` and `scnGame.instance.levelPath` holds the file (Topaz `Util/LevelKey.cs`).
+- **How fast a run is played:** `GCS.currentSpeedTrial` (1 = 100 %), and in the editor scene also times
+  `scnEditor.instance.playbackSpeed`. The chart's own pitch is in neither. To enter a level at another speed,
+  call `EnterLevel(name, true)`, then set `GCS.nextSpeedRun` (`EnterLevel` sets it too, so not before);
+  `scrController.Start` copies it into `currentSpeedTrial`. Verified in game 2026-12-24 (Stats self-test: 90 % and 110 %).
+- **Autoplay (`RDC.auto`) is switched off by loading a level** (`scrController.Awake` and `Start` both set it):
+  set it after the level is up.
+- **`gameworld` turns false in a free-roam part** of a level (`scrPlanet.MoveToNextFloor`) and true again after it
+  (`scrController.UpdateFreeroam`), so it going false does not mean that the level was left (3.4.0 IL, 2026-12-24).
+- **With asynchronous input one key read per frame misses presses.** `scrController.UpdateInput` goes through the frame's
+  key events by their time, and clears `AsyncInputManager.keyDownMask` before each new moment. To see every press, read
+  `RDInput.GetMainPressKeys` in a prefix on `scrController.ProcessKeyInputs(long)` and keep the `AsyncKeyCode` ones;
+  other devices are read once a frame. The async keyboard is active only in state `PlayerControl`. To inject a
+  real-looking event, enqueue a `SkyHook.SkyHookEvent` in `AsyncInputManager.keyQueue`. Verified in game 2026-12-24.
+- **The hit that ends a run can come after the state change it causes:** `scrPlanet.SwitchChosen` calls `OnDamage` before
+  `AddHit`, so with `GCS.hitMarginLimit` set the controller is already in `Fail` when the judgement is added.
+- **A no-fail run with misses is no result to the game:** `scrMistakesManager.Save` and `SaveCustom` return early when
+  `controller.noFail` and `marginTracker.GetDeaths() > 0`; `OnPlayerDied` is not called for those misses.
+- **The game's own judgement counts** for player 1 are `scrMistakesManager.marginTrackers[0].hitMarginsCount`.
+  `IsAllPurePerfect()` on the same tracker is the game's pure perfect: no start from a checkpoint, no `FailedFloor`,
+  and only `HitMarginHelper.PerfectHitMargins` = PerfectMinus, XPerfect, PerfectPlus, Auto, Midspin **and Multipress**
+  (OverPress is not in it). It says nothing about the end being reached.
+  `percentXAcc` = sum of `PlayerHitMarginWeights` (three perfects 1, Early/LatePerfect 0.75, VeryEarly/VeryLate 0.4,
+  TooEarly/TooLate/FailedFloor 0.2, FailMiss/FailOverload 0) over the number of those hits, outside the editor scene
+  times 0.9875 per checkpoint used. Multipress, OverPress, Auto and Midspin are not in it.
+- **Hits the game makes by itself:** `scrPlayer.OttoHoldHit` sets `RDC.auto` true around each one, also on a chart's
+  AutoPlayTiles (`scrFloor.auto`), so a postfix on `AddHit` can tell them by `RDC.auto`. The margin does not: the hit
+  that leaves an autoplay hold for a normal tile is an XPerfect, not `Auto` (3.4.0 IL).
+- **A level's styled name:** the game shows `LevelData.fullCaptionTagged` (artist + " - " + `song`) as rich text, so a tag
+  opened in `artist` is often closed in `song` (`REX</color>`): read the two together. More than half of the custom levels at
+  hand use `<color>`/`<size>`. Levels that show their title themselves hide this one with `<color=#00000000>` (HALL, TUF 5376).
+- **A picture of the screen without a hitch:** at `WaitForEndOfFrame`, `ScreenCapture.CaptureScreenshotIntoRenderTexture`, then
+  `AsyncGPUReadback`. It comes upside down where `SystemInfo.graphicsUVStartsAtTop` (checked on Metal in the editor, 2026-12-25; not yet
+  in the game or on Windows). `CaptureScreenshotAsTexture` waits for the graphics card: not during play. Used by Stats' `UI/Frame.cs`.
+- **What replaces the open level:** `scnEditor.UndoOrRedo` assigns another `LevelData` to `scnGame.levelData`;
+  `scnGame.LoadLevel` and `scnEditor.NewLevel` refill the same object (3.4.0 IL).
+  Names come from `RDString.GetWithCheck("HitMargin." + name, out exists)`, colours from
+  `RDConstants.data.hitMarginColoursUI.SelectByHitMargin(margin)`, both in the game's language and theme.
+  UI colours (3.4.0): TooEarly/TooLate FF0000, VeryEarly/VeryLate FF6F4D, Early/LatePerfect FCFF4D, PerfectMinus/Plus 5FFF4E,
+  XPerfect FFFFFF, Multipress 00FFED, fails DA59FF. Over the planets XPerfect also gets a second text behind it with a
+  gradient outline (`scrHitTextMesh.xPerfectBorder`), which the colour table knows nothing of.
+- **Which perfects the player is told apart:** `Persistence.hitMarginPerfectText` ("XPerfect Judgment Text", 3.4.0): Default = all three as
+  one Perfect; ShowXPerfect(WithParticle) = Perfect (- and + together) and XPerfect; ShowSignedPerfects = -Perfect, Perfect, Perfect+;
+  the two ...AndSignedPerfects = all three. The result screen (`DetailedResults.GenerateResults`) groups its counts the same way, so a
+  count of "Perfect" a player reports may be both. Names there are `status.results.*`: XPerfect is 절대정확, while `HitMargin.XPerfect` is
+  정확, the same word as `HitMargin.Perfect`. The hits themselves always come as PerfectMinus, XPerfect or PerfectPlus.
 - `GCS.steamBranchName` (null on the public branch) is set once at startup from Steam's beta name, in
   `ADOStartup`'s local function `InitializeSteamIntegration` (2.9.8: Steamworks.NET
   `SteamApps.GetCurrentBetaName`; 3.4.0: Facepunch `SteamApps.CurrentBetaName`; 1.8.0.1 has no such field).
@@ -142,7 +192,7 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   mind. Verified 2026-12-23 (Topaz probe, five launches).
 
 - **The autoplay label (`scrShowIfDebug` on `txtDebug`) is one legacy `Text` showing three texts.**
-  It is left-pivoted at x 73.5 on the 1600-wide HUD canvas, sized by a `ContentSizeFitter`, and
+  It hangs from the canvas's top-left corner, left-pivoted at (73.5, -60), sized by a `ContentSizeFitter`, and
   hidden with `txt.enabled = false; txt.text = ""`, not by deactivating the object.
   `scrShowIfDebug.Update` writes `status.autoplay` while `RDC.auto` is on (plus " (old)", or
   " + " and `status.paused` in the editor), `status.autoTile` in orange while autoplay is off and
@@ -151,6 +201,9 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   anything that centres the label from its measured width must pick which text it measures.
   Setting those two fields on the next floor makes the indicator show in any level, for a test.
   Verified 2026-12-23 (Topaz probe in `scnLevelSelect` and `scnGame` 1-1).
+- **The HUD canvas is 1000 units tall at every window size; its width follows the window's shape** (`CanvasScaler`
+  2400x1000, match height, in every level file): 1600 at 16:10, 1778 at 16:9. An offset from the left edge that centres
+  something in one shape is off in another (128 px at 2560x1440 for Topaz's autoplay label, seen in game 2026-12-24).
 ## Level events (custom charts)
 
 Read from the 3.4.0 IL on 2026-12-23 while converting a chart; none of it run under a debugger.
@@ -317,6 +370,12 @@ IL of 3.4.0, and measured in game on a MacBook Pro 14" (2x, notch) with a probe 
 - **Simulated key presses barely reach the game's async input** (2026-12-24, computer use): a held arrow
   read as down on 190 frames of `UnityEngine.Input` but on 8 of the game's `RDInput`, with no input gate up.
   Real keys work. Drive the game's own code from a probe mod instead of concluding that a key is dead.
+- **Playing a level from a self-test, keys included** (verified in game 2026-12-24, Stats' `Dev/SelfTest.cs`): postfix
+  `RDInput.GetMain(state)` and `RDInput.GetStateKeys(list, state)` to add a key, and `scrPlayer.ValidInputWasTriggered`
+  as well, or the level's first press is not seen and it never starts. `scrPlanet.AutoShouldHitNow()` on
+  `controller.planetarySystem.chosenPlanet` says when to press. Go back with `scrController.instance.QuitToMainMenu()`
+  before entering the next level. `EnterLevel("1-1", false)` has only 9 tiles;
+  `scrController.LoadCustomLevel(path, id, fromBundle)` plays a chart of the test's own, in `scnGame`.
 - **DEBUG-only self-tests** that log PASS/FAIL and then call `Application.Quit()`: CamDisplay's
   `Dev/SelfTest.cs` (armed by a `selftest` file in its data folder) and PrismLib's
   `tools/LayoutProbe/AutoTest.cs` (an `autotest` file). Launch with `open steam://rungameid/977950`,
