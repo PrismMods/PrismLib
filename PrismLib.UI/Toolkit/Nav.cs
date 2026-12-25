@@ -131,6 +131,9 @@ namespace PrismLib.UI.Toolkit
             if (_mirror.TryGetValue(target, out f)) _f.Go(f);
         }
 
+        /// Down in the search field moves into the results, Enter opens the first.
+        internal void SearchKeys(TextField field) => _f.SearchKeys(field);
+
         public void Push(string title, Action<VisualElement> build) => _f.Push(title, build);
 
         public void Pop() => _f.Pop();

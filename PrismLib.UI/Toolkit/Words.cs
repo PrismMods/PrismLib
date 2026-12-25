@@ -29,8 +29,8 @@ namespace PrismLib.UI.Toolkit
 
         internal const string Self = "PrismLib";
 
-        /// Titles every bridge passes for the shared windows: PrismLib's words whoever builds them.
-        private static readonly HashSet<string> Shared = new HashSet<string> { "Prism · Settings", "Prism · Debug" };
+        /// Titles every bridge passes for the shared windows, and their Close button: PrismLib's words whoever builds them.
+        private static readonly HashSet<string> Shared = new HashSet<string> { "Prism · Settings", "Prism · Debug", "Close" };
 
         /// A mod's own table: return the translation, or null when it has none.
         public static void AddTranslator(Func<string, string> t)
@@ -108,6 +108,8 @@ namespace PrismLib.UI.Toolkit
             { "Prism · Settings", "Prism · 설정" },
             { "Prism · Debug", "Prism · 디버그" },
             { "Settings", "설정" },
+            { "Close", "닫기" },
+            { "Screen", "화면" },
             { "Done", "완료" },
             { "Nothing to arrange yet", "배치할 항목 없음" },
             { "Drag to move · drag a corner to resize · Alt: no snapping · Ctrl+Z: undo", "끌어서 이동 · 모서리를 끌어 크기 조절 · Alt: 스냅 끄기 · Ctrl+Z: 되돌리기" },
@@ -192,7 +194,6 @@ namespace PrismLib.UI.Toolkit
             { "Animation duration (ms)", "애니메이션 길이 (ms)" },
             { "Length of a standard transition in every Prism window. 0 turns animation off.", "모든 Prism 창의 기본 전환 길이입니다. 0이면 애니메이션이 꺼집니다." },
             { "Frame rate in the bottom-right corner, for every Prism mod", "오른쪽 아래에 프레임 레이트를 표시합니다 (모든 Prism 모드 공통)" },
-            { "Display", "표시" },
             { "Animation", "애니메이션" },
             { "Smooth scrolling", "부드러운 스크롤" },
             { "Glide to where the mouse wheel sends you instead of jumping, in every Prism window.", "마우스 휠로 스크롤할 때 모든 Prism 창에서 바로 건너뛰지 않고 부드럽게 움직입니다." },

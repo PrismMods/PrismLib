@@ -77,6 +77,8 @@ own uGUI panels are untouched, so this is additive until each screen moves acros
 
 `SettingsPanel` takes its own `SettingRow`, not `PrismLib.SettingEntry`, for the same reason
 `DebugPanel` takes `DebugTab`: PrismLib.UI must not reference PrismLib.dll. The bridge converts.
+Its sidebar has one page per `SettingRow.Page`, merged over all owners (PrismLib's: General, Screen,
+Shortcuts); `Matcher` is kept for old mods and never asked. To see it without the game: PrismPreview's `tools/prism.sh`.
 
 Widgets so far: `Toggle`, `Slider`, `IntSlider`, `Choice`, `Text`, `Action`, `Danger`, `Colour`,
 `Key`, `Section`, `Header`, `Spacer`. Still to port from `UIBuilder`: `NavRow`/`NavCard`/`CardGrid`

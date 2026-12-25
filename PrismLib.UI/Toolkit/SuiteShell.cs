@@ -86,7 +86,13 @@ namespace PrismLib.UI.Toolkit
                 AddVersion(sw.Window, _adapter.Version);
                 SuiteReport.Add(sw.Window, _adapter);
                 var nav = sw.Nav;
-                sw.Window.ShowSearch(_adapter.Key("suite.search", "Search"), q => nav.Filter(q));
+                bool prism = false;
+                sw.Window.ShowSearch(_adapter.Key("suite.search", "Search"), q =>
+                {
+                    // Prism · Settings may be built after this menu, so its rows join at the first search that finds it.
+                    if (!prism && SettingsPanel.Shared) { prism = true; nav.AddSearchSource(SettingsPanel.OwnRows); }
+                    nav.Filter(q);
+                });
                 nav.SearchKeys(sw.Window.Search);   // Down into the results, Enter for the first
                 nav.AddSearchSource(_adapter.SearchRows);
                 nav.CompactChanged += c => Host.Write(CompactStore, c ? "1" : null);

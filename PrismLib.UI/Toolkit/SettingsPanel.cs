@@ -39,8 +39,8 @@ namespace PrismLib.UI.Toolkit
        UIBuilder. Here a mod DESCRIBES its settings and this draws them, so the layout is written
        once and a new setting is a line of data rather than a screenful of layout code.
 
-       Search spans mods on purpose. The complaint that started this was Quartz having so many
-       settings nobody could find one; the answer is one box that looks everywhere, not three. */
+       It is the mods' own menus' window: a sidebar with a page for each SettingRow.Page, whichever
+       mods the rows come from (every menu's shortcut is on "Shortcuts"), and their search. */
     public sealed class SettingsPanel : IDisposable
     {
         private readonly Func<IEnumerable<SettingRow>> _source;
@@ -54,31 +54,38 @@ namespace PrismLib.UI.Toolkit
             set { if (_surface != null) _surface.Theme = value; }
         }
         private Window _window;
-        private Tabs _tabs;
-        private ScrollView _body;
-        private string _query;
-        private Label _status;
-        private readonly List<Entry> _rows = new List<Entry>();
-        private readonly List<string> _pages = new List<string>();
+        // Schema mode: the rows of each page by its English name, in the order the rows came in, and its place on the sidebar.
+        private readonly Dictionary<string, List<SettingRow>> _rows = new Dictionary<string, List<SettingRow>>();
+        private Dictionary<string, NavItem> _items = new Dictionary<string, NavItem>();
+        private string _built;    // the names on the sidebar
+        private int _revision;    // of the rows, for the search's index
 
-        /* A row as the search sees it: as the player reads it (translated by its owner) and in
-           English, so a query in either language finds it. Built once per Reload, not per keystroke. */
-        private sealed class Entry
+        /// Not asked any more, and kept for the mods built with it: the search is Facet's (label, group, page and tooltip in
+        /// both languages, Korean initials).
+        public Func<SettingRow, string, bool> Matcher;
+
+        // Prism · Settings itself: one mod draws it for every Prism mod.
+        private static SettingsPanel _shared;
+        internal static bool Shared { get { return _shared != null; } }
+
+        /* PrismLib's own settings as results for a mod menu's search (SuiteShell): each opens Prism · Settings on its
+           row. Only those: another mod's settings are found in its own menu. Translated here, because the menu's host
+           asks its mod's table, so the English goes in the tip to stay searchable. */
+        internal static IEnumerable<Facet.SearchIndex.Entry> OwnRows()
         {
-            public SettingRow Row, Shown;
-            public string Page;
-            public Facet.Search.Text[] Label, Context;
-            public Facet.Search.Text Tip;
-            public string[] Raw;      // every field above, for the last-resort pass
+            if (_shared == null) yield break;
+            foreach (var r in _shared._source())
+            {
+                if (r == null || r.Owner != Words.Self) continue;
+                string label = r.Label;
+                yield return new Facet.SearchIndex.Entry
+                {
+                    Label = Words.Own(label), Where = "Prism · " + Words.Own(string.IsNullOrEmpty(r.Group) ? r.Page : r.Group),
+                    Tip = label + " " + r.Group + " " + r.Tooltip + " " + Words.Own(r.Tooltip),
+                    Open = () => { if (_shared != null) _shared.Reveal(label); },
+                };
+            }
         }
-
-        private static readonly Func<SettingRow, string, bool> Contains =
-            (r, q) => (r.Label ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0
-                   || (r.Group ?? "").IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0;
-
-        /// Left alone, search is Facet's (label, group, page and tooltip in both languages, Korean
-        /// initials). A host that sets its own is asked instead, with the row as the player reads it.
-        public Func<SettingRow, string, bool> Matcher = Contains;
 
         private Func<IEnumerable<NavItem>> _navPages;
         private Nav _nav;
@@ -88,6 +95,7 @@ namespace PrismLib.UI.Toolkit
         {
             _source = source ?? (() => new SettingRow[0]);
             Build(title, font);
+            _shared = this;
         }
 
         /* A mod's OWN menu: it hands over nav pages it built with Widgets, and this supplies the
@@ -128,6 +136,29 @@ namespace PrismLib.UI.Toolkit
 
         public void Toggle() => Visible = !Visible;
 
+        // Opens on one of PrismLib's own rows, by its English label, and lights it for a moment.
+        private void Reveal(string label)
+        {
+            if (_surface == null || _window == null) return;
+            Visible = true;
+            _surface.BringToFront();
+            _window.Search.value = "";
+            foreach (var p in _rows)
+                if (p.Value.Exists(r => r.Owner == Words.Self && r.Label == label)) _nav.Go(_items[p.Key]);
+            _window.Body.schedule.Execute(() =>   // once it is laid out
+            {
+                var page = _window == null ? null : _window.Body.Query<ScrollView>().Last();   // after the sidebar's
+                var text = page == null ? null : page.Query<Label>().Where(l => l.text == Words.Own(label)).First();
+                if (text == null) return;
+                var row = text.parent;
+                page.ScrollTo(row);
+                var rest = row.style.backgroundColor;
+                var lit = Tokens.Accent;
+                row.experimental.animation.Start(1f, 0f, 900, (el, t) => { lit.a = t * 0.5f; el.style.backgroundColor = lit; })
+                    .onAnimationCompleted = () => row.style.backgroundColor = rest;
+            }).ExecuteLater(60);
+        }
+
         /// Hint on the left, version on the right — the shape both mods' own panels already use.
         public void SetFooter(string hint, string right)
         {
@@ -157,141 +188,122 @@ namespace PrismLib.UI.Toolkit
             _surface = new Surface(Slug(title) + "Panel", Layer.Window, font);
             if (_surface.Root == null) return;
 
+            bool shared = title == "Prism · Settings";   // its pages are a few rows each
             _window = new Window(_surface.Root, Slug(title), title,
-                                 new Rect(120f, 80f, 760f, 560f), () => Visible = false);
+                                 new Rect(120f, 80f, 760f, shared ? 420f : 560f), () => Visible = false);
             SuiteMotion.Attach(_surface.Inner, _window.Root);
             _window.OnRaise = () => _surface.BringToFront();
 
-            if (_navPages != null)
+            _window.ShowSearch(Words.Own("Search settings…"), q => { if (_nav != null) _nav.Filter(q); });
+            // One step back at a time, as in the mods' menus: out of a search, then out of the window.
+            _surface.EscapeHandler = () =>
             {
-                _nav = new Nav(_window.Body, _navPages());
-                SuiteChrome.Railed(_window.Inner);
-                _window.ShowSearch(Words.Own("Search settings…"), q => _nav.Filter(q));
-                _nav.OnInsetChanged = inset => _window.SetContentInset(inset);
-                _window.SetContentInset(_nav.LastInset); // Facet reported the first inset before the handler was set
-                _status = Ui.Muted("", _window.Footer);
-                _status.style.flexGrow = 1f;
-                _surface.Visible = false;
-                return;
+                if (string.IsNullOrEmpty(_window.Search.value)) Visible = false;
+                else _window.Search.value = "";
+                return true;
+            };
+            if (shared)
+            {
+                _window.SetFooter(null, Version());
+                _window.Footer.style.paddingLeft = 20f;   // under the title and the sidebar's names
             }
-
-            _window.ShowSearch(Words.Own("Search settings…"), q => { _query = q; Paint(); });
-
-            _tabs = new Tabs(_window.Body, _ => Paint());
-            Suite.AlignTabs(_tabs.Element);
-
-            _body = new ScrollView(ScrollViewMode.Vertical);
-            _body.style.flexGrow = 1f;
-            /* The flexbox rule that breaks every scroll container: a flex item's minimum size is
-               its CONTENT, so a list taller than the window makes the container taller than the
-               window too, and the window simply clips it — no scrollbar, no wheel. Every ancestor
-               between here and the fixed-height window needs the same zero. */
-            _body.style.minHeight = 0f;
-            // The scrolling column must size to its content; letting it shrink is what makes rows
-            // pile up instead of scrolling.
-            _body.contentContainer.style.flexShrink = 0f;
-            Skin.When<ScrollView>(_body, Skin.Scroll);
-            SuiteChrome.Outset(_body);
-            _window.Body.Add(_body);
-
-            _status = Ui.Muted("", _window.Footer);
-            _status.style.flexGrow = 1f;
-
+            // The rows are read when the window opens: a mod may describe its settings long after this is built.
+            if (_navPages != null) Rail(_navPages(), 200f);
             _surface.Visible = false;
+        }
+
+        private void Rail(IEnumerable<NavItem> pages, float width)
+        {
+            _window.Body.Clear();
+            _nav = new Nav(_window.Body, pages, width);
+            SuiteChrome.Railed(_window.Inner);
+            _nav.SearchKeys(_window.Search);
+            _nav.OnInsetChanged = inset => _window.SetContentInset(inset);
+            _window.SetContentInset(_nav.LastInset); // Facet reported the first inset before the handler was set
+        }
+
+        // PrismLib.UI has no reference to PrismLib.dll, and which copy of it runs depends on what the mods brought.
+        private static string Version()
+        {
+            var lib = Array.Find(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == "PrismLib");
+            return "PrismLib " + (lib ?? typeof(SettingsPanel).Assembly).GetName().Version;
         }
 
         /// Re-read the schema. Cheap enough to do on every open; a mod can add settings at any time.
         public void Reload()
         {
-            if (_nav != null) { _nav.Refresh(); return; }
+            if (_navPages == null) Read();
+            if (_nav != null) _nav.Refresh();
+        }
+
+        private void Read()
+        {
             _rows.Clear();
-            _pages.Clear();
+            _revision++;
+            var pages = new List<NavItem>();
+            var items = new Dictionary<string, NavItem>();
             foreach (var r in _source())
             {
                 if (r == null) continue;
-                var e = new Entry { Row = r };
-                Words.As(r.Owner, () => e.Shown = Localised(r));
-                e.Page = string.IsNullOrEmpty(r.Page) ? Words.Own("General") : e.Shown.Page;
-                e.Label = Texts(r.Label, e.Shown.Label);
-                e.Context = Texts(r.Group, e.Shown.Group, r.Page, e.Page, r.Owner);
-                e.Tip = new Facet.Search.Text(r.Tooltip + " " + e.Shown.Tooltip);
-                e.Raw = new[] { r.Label, e.Shown.Label, r.Group, e.Shown.Group, r.Page, e.Page, r.Owner, r.Tooltip, e.Shown.Tooltip };
-                _rows.Add(e);
-                if (!_pages.Contains(e.Page)) _pages.Add(e.Page);
+                string page = string.IsNullOrEmpty(r.Page) ? "General" : r.Page;
+                List<SettingRow> rows;
+                if (!_rows.TryGetValue(page, out rows))
+                {
+                    _rows[page] = rows = new List<SettingRow>();
+                    pages.Add(items[page] = new NavItem(string.IsNullOrEmpty(r.Page) ? Words.Own(page) : In(r.Owner, page), body => Paint(page, body)) { Revision = () => _revision });
+                }
+                rows.Add(r);
             }
-            _tabs.Rebuild(_pages);
-            Paint();
+            string built = string.Join("\n", pages.ConvertAll(p => p.Title).ToArray());
+            if (_nav != null && built == _built) return;
+            _built = built;
+            _items = items;
+            _window.Search.SetValueWithoutNotify("");
+            Rail(pages, 170f);
         }
 
-        private void Paint()
+        // `english` in the words of the mod whose row it is on.
+        private static string In(string owner, string english)
         {
-            if (_body == null) return;
-            _body.Clear();
+            string s = english;
+            Words.As(owner, () => s = Words.T(english));
+            return s;
+        }
 
-            string q = (_query ?? "").Trim();
-            string page = _tabs.SelectedName;
-            // A search looks everywhere: filtering by the open tab as well would hide the hit the
-            // user is looking for and leave them thinking the setting does not exist.
-            var shown = q.Length > 0 ? Find(q) : _rows.FindAll(e => e.Page == page);
-
+        private void Paint(string page, VisualElement body)
+        {
+            var rows = _rows[page];
             /* One form per run of rows with one owner: the run builds under that owner's words, so
                its card titles come from its own table too. They go in translated already: under Quartz
-               Facet asks Quartz's table, which lacks our words. Each group is a card; in a search
-               each hit's card is headed "owner · page · group". */
-            for (int i = 0; i < shown.Count;)
+               Facet asks Quartz's table, which lacks our words. */
+            for (int i = 0; i < rows.Count;)
             {
-                string owner = shown[i].Row.Owner;
+                string owner = rows[i].Owner;
+                // Rows without a heading are one list, whoever's they are (the menus' shortcuts): no gap, nor borders, between.
+                if (i > 0 && string.IsNullOrEmpty(rows[i].Group) && string.IsNullOrEmpty(rows[i - 1].Group))
+                    body[body.childCount - 1].style.marginBottom = -2f * Facet.Theme.For(body).Sizes.Line;
                 var run = new List<Facet.Field>();
-                for (; i < shown.Count && shown[i].Row.Owner == owner; i++)
-                    run.Add(Field(shown[i], q.Length > 0 ? Head(shown[i]) : shown[i].Shown.Group));
-                Words.As(owner, () => Facet.Form.Build(_body, run, o => o.Cards = true));
+                for (; i < rows.Count && rows[i].Owner == owner; i++) run.Add(Field(rows[i]));
+                Words.As(owner, () => Facet.Form.Build(body, run, o => o.Cards = true));
             }
-
-            SuiteChrome.Headings(_body.contentContainer);
-            if (shown.Count == 0) Ui.Muted(q.Length > 0 ? Words.OwnF("No setting matches '{0}'", q) : Words.Own("Nothing here yet"), _body);
-            if (_status != null)
-                _status.text = shown.Count + " of " + _rows.Count + " setting(s)"
-                             + (q.Length > 0 ? " matching" : " on " + page);
+            // SuiteChrome gives every heading this air but a page's second part, which in a mod's menu follows the page's own title.
+            int two = rows.FindIndex(r => r.Owner != rows[0].Owner || (r.Group ?? "") != (rows[0].Group ?? ""));
+            if (two > 0 && !string.IsNullOrEmpty(rows[two].Group)) body[1].style.marginTop = 12f;
+            // A text here is a list ("1280x720, 1920x1080, ..."): Facet's field shows half of one.
+            foreach (var r in rows)
+                if (r.Kind == SettingControl.Text) { var f = body.Q(r.Label)?.Q<TextField>(); if (f != null) f.style.width = 300f; }
         }
-
-        private static string Head(Entry e)
-            => e.Row.Owner + " · " + e.Page + (string.IsNullOrEmpty(e.Shown.Group) ? "" : " · " + e.Shown.Group);
-
-        private List<Entry> Find(string q)
-        {
-            if (Matcher != null && Matcher != Contains) return _rows.FindAll(e => Match(e.Shown, q));
-            var query = new Facet.Search.Query(q);
-            var hits = new List<Entry>();
-            /* Typos only when nothing matches exactly, so a near miss never sits among real hits. Last,
-               what PrismLib.Search.ScoreAny also found: letters in order ("efbpm" for Effective BPM)
-               and a query of punctuation alone ("->") as a plain substring. */
-            for (int pass = 0; pass < 3 && hits.Count == 0; pass++)
-                foreach (var e in _rows)
-                    if (pass < 2 ? Facet.Search.Rate(query, e.Label, e.Context, e.Tip, pass == 1) > 0
-                                 : Array.Exists(e.Raw, f => Facet.Search.Score(f, q) != Facet.Search.NoMatch))
-                        hits.Add(e);
-            return hits;
-        }
-
-        private bool Match(SettingRow r, string q)
-        {
-            try { return Matcher(r, q); }
-            catch { return false; }
-        }
-
-        private static Facet.Search.Text[] Texts(params string[] s) => Array.ConvertAll(s, x => new Facet.Search.Text(x));
 
         /* SettingControl's ten members are FieldKind's first ten, in order. English goes in: the
            row's owner host translates it, now and on any relabel. Every Get is somebody else's
            delegate into a live mod; Facet turns one that throws into a dimmed row, not a dead window. */
-        private static Facet.Field Field(Entry e, string group)
+        private static Facet.Field Field(SettingRow r)
         {
-            var r = e.Row;
             var get = r.Get;
             var set = r.Set;
             var f = new Facet.Field
             {
-                Owner = PrismHost.Owner(r.Owner), Page = r.Page, Group = group,
+                Owner = PrismHost.Owner(r.Owner), Page = r.Page, Group = In(r.Owner, r.Group),
                 Label = r.Label, Tooltip = r.Tooltip, Kind = (Facet.FieldKind)r.Kind, Get = get, Set = set,
                 Min = r.Min, Max = r.Max, Options = r.Options,
                 ActionLabel = r.ActionLabel ?? Words.Own("Run"), Capture = r.Capture,
@@ -304,7 +316,7 @@ namespace PrismLib.UI.Toolkit
                 // The host's Capture sets the binding itself and calls back only with what to show.
                 f.Set = null;
                 // With no Capture nothing can start one: say so, rather than show a key that ignores clicks.
-                if (r.Capture == null) { f.Kind = Facet.FieldKind.Info; f.Label = Words.OwnF("{0} — not rebindable here", e.Shown.Label); }
+                if (r.Capture == null) { f.Kind = Facet.FieldKind.Info; f.Label = Words.OwnF("{0} — not rebindable here", In(r.Owner, r.Label)); }
             }
             else if (r.Kind == SettingControl.Colour)
             {
@@ -327,16 +339,6 @@ namespace PrismLib.UI.Toolkit
             return Tokens.Accent;
         }
 
-        /* Rows arrive in English (PrismLib's own always do). Translated on the way in, into a copy,
-           so the search matches what the player reads and the English stays searchable too. */
-        private static SettingRow Localised(SettingRow r) => new SettingRow
-        {
-            Owner = r.Owner, Page = Words.T(r.Page), Group = Words.T(r.Group), Label = Words.T(r.Label),
-            Tooltip = Words.T(r.Tooltip), ActionLabel = Words.T(r.ActionLabel),
-            Options = r.Options == null ? null : Array.ConvertAll(r.Options, Words.T),
-            Kind = r.Kind, Get = r.Get, Set = r.Set, Min = r.Min, Max = r.Max, Capture = r.Capture,
-        };
-
         /* The first window drawn in a session costs ~85 ms more than any after it, so the first
            surface draws a throwaway one off screen at load — see Facet.WarmUp. */
         internal static bool WarmedUp => Facet.WarmUp.Done;
@@ -345,10 +347,11 @@ namespace PrismLib.UI.Toolkit
 
         public void Dispose()
         {
+            if (_shared == this) _shared = null;
             if (_surface != null) _surface.Dispose();
             if (_nav != null && Nav.Last == _nav) Nav.Last = null;
             _nav = null;
-            _surface = null; _window = null; _tabs = null; _body = null; _status = null;
+            _surface = null; _window = null;
         }
     }
 }

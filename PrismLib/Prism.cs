@@ -101,7 +101,7 @@ namespace PrismLib
             {
                 new SettingEntry
                 {
-                    Id = FpsKey, Kind = SettingKind.Bool, Label = "Show FPS", Page = "PrismLib", Group = "Display",
+                    Id = FpsKey, Kind = SettingKind.Bool, Label = "Show FPS", Page = "General",
                     Tooltip = "Frame rate in the bottom-right corner, for every Prism mod",
                     Keywords = new[] { "fps", "frame rate", "framerate", "performance" },
                     Order = int.MinValue,
@@ -110,7 +110,7 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
-                    Id = AnimKey, Kind = SettingKind.Int, Label = "Animation duration (ms)", Page = "PrismLib", Group = "Animation",
+                    Id = AnimKey, Kind = SettingKind.Int, Label = "Animation duration (ms)", Page = "General", Group = "Animation",
                     Tooltip = "Length of a standard transition in every Prism window. 0 turns animation off.",
                     Keywords = new[] { "animation", "duration", "speed", "motion", "transition", "ms" },
                     Order = int.MinValue + 1, Min = 0, Max = 400,
@@ -119,7 +119,7 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
-                    Id = SmoothKey, Kind = SettingKind.Bool, Label = "Smooth scrolling", Page = "PrismLib", Group = "Animation",
+                    Id = SmoothKey, Kind = SettingKind.Bool, Label = "Smooth scrolling", Page = "General", Group = "Animation",
                     Tooltip = "Glide to where the mouse wheel sends you instead of jumping, in every Prism window.",
                     Keywords = new[] { "smooth", "scroll", "scrolling", "wheel", "glide", "animation" },
                     Order = int.MinValue + 2,
@@ -128,7 +128,7 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
-                    Id = RestartKey, Kind = SettingKind.Enum, Label = "After a mod update", Page = "PrismLib", Group = "Updates",
+                    Id = RestartKey, Kind = SettingKind.Enum, Label = "After a mod update", Page = "General", Group = "Updates",
                     Tooltip = "What to do once a Prism mod has installed an update",
                     Keywords = new[] { "restart", "update", "relaunch", "remember" },
                     Order = int.MinValue + 3,
@@ -138,7 +138,7 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
-                    Id = WindowSizesKey, Kind = SettingKind.Text, Label = "Extra window sizes", Page = "PrismLib", Group = "Window",
+                    Id = WindowSizesKey, Kind = SettingKind.Text, Label = "Extra window sizes", Page = "Screen", Group = "Window",
                     Tooltip = "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube.",
                     Keywords = new[] { "resolution", "window", "size", "16:9", "record", "youtube", "obs" },
                     Order = int.MinValue + 4,
@@ -147,7 +147,7 @@ namespace PrismLib
                 },
                 new SettingEntry
                 {
-                    Id = WindowRatioKey, Kind = SettingKind.Enum, Label = "Aspect ratio", Page = "PrismLib", Group = "Window",
+                    Id = WindowRatioKey, Kind = SettingKind.Enum, Label = "Aspect ratio", Page = "Screen", Group = "Window",
                     Tooltip = "Lists only sizes of this shape in the game's Resolution setting. The size in use always stays listed.",
                     Keywords = new[] { "resolution", "window", "filter", "shape", "widescreen", "ultrawide", "16:9" },
                     Order = int.MinValue + 5,

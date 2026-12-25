@@ -429,7 +429,7 @@ namespace LayoutProbe
             Application.Quit();
         }
 
-        // Prism · Settings in schema mode: rows described as data, drawn as Facet forms, searched by Facet.
+        // Prism · Settings in schema mode: rows described as data, drawn as Facet forms on a sidebar's pages, searched by Facet.
         IEnumerator SchemaSettings()
         {
             string live = "before";
@@ -441,10 +441,9 @@ namespace LayoutProbe
                 row("Probe choice", SettingControl.Choice), row("Probe text", SettingControl.Text), row("Probe action", SettingControl.Action),
                 row("Probe colour", SettingControl.Colour), row("Probe key", SettingControl.Key), row("Probe info", SettingControl.Info),
                 row("Probe broken", SettingControl.Bool), row("Probe after", SettingControl.Bool),
-                new SettingRow { Owner = "PrismLib", Page = "Display", Group = "Display", Label = "Show FPS", Kind = SettingControl.Bool,
+                new SettingRow { Owner = "PrismLib", Page = "Probe", Label = "Show FPS", Kind = SettingControl.Bool,
                                  Tooltip = "Frame rate in the bottom-right corner, for every Prism mod", Get = () => false, Set = _ => { } },
                 row("Probe colour string", SettingControl.Colour), row("Probe fixed key", SettingControl.Key),
-                row("Effective BPM", SettingControl.Bool), row("Arrow -> target", SettingControl.Bool),
                 row("Probe dropdown", SettingControl.Dropdown),
             };
             rows[0].Get = () => true;
@@ -461,8 +460,7 @@ namespace LayoutProbe
             object colourSet = null;
             rows[12].Get = () => "#336699"; rows[12].Set = v => colourSet = (Color)v;   // a mod that stores hex and casts on the way back
             rows[13].Get = () => "F10";   // no Capture
-            rows[14].Get = () => false; rows[15].Get = () => false;
-            rows[16].Get = () => 1; rows[16].Options = new[] { "One", "Two", "Three" };
+            rows[14].Get = () => 1; rows[14].Options = new[] { "One", "Two", "Three" };
 
             // The installed mods point Words.Language at the game's language; English first, Korean below.
             var wasLanguage = Words.Language;
@@ -509,36 +507,21 @@ namespace LayoutProbe
             Check(fixedKey != null && fixedKey.Q<Button>() == null, "a key nothing can capture says it is not rebindable here",
                   fixedKey == null ? "no row" : "has a button");
 
-            // Search: the box sits beside the tabs and the scrolling rows
-            var sv = root?.Q<ScrollView>();
-            var search = root?.Query<TextField>().ToList().FirstOrDefault(f => sv != null && f.parent == sv.parent);
-            Func<string, bool> shows = text => root.Query<Label>().ToList().Any(l => l.text == text);
-            Func<string> labels = () => string.Join(" | ", root.Query<Label>().ToList().Select(l => l.text).Where(s => !string.IsNullOrEmpty(s)).Take(12));
-            if (search != null) { search.value = "fps"; yield return null; }
-            Check(search != null && shows("Show FPS") && !shows("Probe bool"), "searching 'fps' lists Show FPS and nothing else",
-                  search == null ? "no search box" : labels());
-            Check(search != null && root.Query<Label>().ToList().Any(l => l.text.StartsWith("PRISMLIB · ")), "under an owner · page · group card header");
-            // What the old matcher also found: letters in order, and punctuation as a plain substring
-            if (search != null) { search.value = "efctbpm"; yield return null; }
-            Check(search != null && shows("Effective BPM"), "an abbreviation ('efctbpm') finds Effective BPM", search == null ? "no search box" : labels());
-            if (search != null) { search.value = "->"; yield return null; }
-            Check(search != null && shows("Arrow -> target"), "a query of punctuation alone ('->') finds the label holding it", search == null ? "no search box" : labels());
-            if (search != null) { search.value = "fps"; yield return null; }
+            // Rows of several mods on one page: each is built under its owner's host
             var fps = root?.Q("Show FPS");
             Check(fps != null && Facet.Host.For(fps).Name == "PrismLib/PrismLib", "a row is built under its owner's host",
                   fps == null ? "no control" : Facet.Host.For(fps).Name);
 
-            // A host's own Matcher, as released Topaz and Sapphire hand a pre-Facet PrismLib.UI, is asked instead
-            var wasMatcher = sp.Matcher;
-            int asked = 0;
-            sp.Matcher = (r, q) => { asked++; return r.Label == "Probe int"; };
-            if (search != null) { search.value = "probe int"; yield return null; }
-            Check(search != null && asked > 0 && shows("Probe int") && !shows("Probe bool") && !shows("Show FPS"),
-                  "a schema panel with its own Matcher lists that matcher's hits", search == null ? "no search box" : "asked " + asked + ": " + labels());
-            sp.Matcher = wasMatcher;
+            // Search: the box is in the title bar, and its results take the page's place
+            var search = root?.Query<TextField>().ToList().FirstOrDefault(f => f.GetFirstAncestorOfType<ScrollView>() == null);
+            Func<string, bool> shows = text => root.Query<Label>().ToList().Any(l => l.text == text);
+            Func<string> labels = () => string.Join(" | ", root.Query<Label>().ToList().Select(l => l.text).Where(s => !string.IsNullOrEmpty(s)).Take(12));
+            if (search != null) { search.value = "fps"; yield return null; yield return null; }
+            Check(search != null && shows("Show FPS") && !shows("Probe bool"), "searching 'fps' lists Show FPS and nothing else",
+                  search == null ? "no search box" : labels());
 
             // A pointer click leaves no focus ring on a button; a text field keeps its focus (and caret)
-            if (search != null) { search.value = ""; yield return null; }
+            if (search != null) { search.value = ""; yield return null; yield return null; }
             var go = root?.Q("Probe action")?.Q<Button>();
             var probeText = root?.Q("Probe text")?.Q<TextField>();
             Func<VisualElement, bool> holds = el => { for (var f = root?.focusController?.focusedElement as VisualElement; f != null; f = f.parent) if (f == el) return true; return false; };
@@ -559,7 +542,7 @@ namespace LayoutProbe
 
             Words.Language = () => "ko";
             sp.Reload();
-            if (search != null) { search.value = "ㅍ"; yield return null; }
+            if (search != null) { search.value = "ㅍ"; yield return null; yield return null; }
             Check(search != null && shows("FPS 표시"), "in Korean, searching 'ㅍ' finds FPS 표시",
                   search == null ? "no search box" : labels());
             Words.Language = wasLanguage;

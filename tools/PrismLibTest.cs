@@ -112,9 +112,9 @@ static class PrismLibTest
             if (kv.Key == "PrismLib") groups.Add(kv.Value.Group);
             if (kv.Value.Id == Prism.SmoothKey && kv.Key == "PrismLib") smooth = kv.Value;
         }
-        Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "PrismLib" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page PrismLib in group Animation");
+        Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "General" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page General in group Animation");
         Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
-        Check(string.Join(",", groups.ToArray()) == "Display,Animation,Animation,Updates,Window,Window", "PrismLib's page reads Display, Animation, Updates, Window");
+        Check(string.Join(",", groups.ToArray()) == ",Animation,Animation,Updates,Window,Window", "PrismLib's rows read Show FPS, Animation, Updates and Window; the first has no heading");
         foreach (var q in new[] { "smooth", "scroll" })
         {
             found = false;
@@ -135,7 +135,7 @@ static class PrismLibTest
         ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.WindowSizesKey);
         SettingEntry win = null; order.Clear();
         foreach (var kv in Settings.Search("")) { order.Add(kv.Value.Id); if (kv.Value.Id == Prism.WindowSizesKey && kv.Key == "PrismLib") win = kv.Value; }
-        Check(win != null && win.Kind == SettingKind.Text && win.Page == "PrismLib", "extra window sizes is PrismLib's Text, on page PrismLib");
+        Check(win != null && win.Kind == SettingKind.Text && win.Page == "Screen", "extra window sizes is PrismLib's Text, on page Screen");
         Check(order.IndexOf(Prism.RestartKey) < order.IndexOf(Prism.WindowSizesKey), "it comes after update.restart");
         Check(win != null && Prism.WindowSizesDefault == WindowSizeMath.Default && (string)win.Get() == Prism.WindowSizesDefault, "never set, it shows the sizes PrismLib.UI falls back to");
         if (win != null) win.Set("2880x1620");
@@ -146,7 +146,7 @@ static class PrismLibTest
         ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.WindowRatioKey);
         SettingEntry shape = null; order.Clear();
         foreach (var kv in Settings.Search("")) { order.Add(kv.Value.Id); if (kv.Value.Id == Prism.WindowRatioKey && kv.Key == "PrismLib") shape = kv.Value; }
-        Check(shape != null && shape.Kind == SettingKind.Enum && shape.Page == "PrismLib" && shape.Group == "Window", "aspect ratio is PrismLib's Enum, in the Window group");
+        Check(shape != null && shape.Kind == SettingKind.Enum && shape.Page == "Screen" && shape.Group == "Window", "aspect ratio is PrismLib's Enum, in the Window group");
         Check(order.IndexOf(Prism.WindowSizesKey) >= 0 && order.IndexOf(Prism.WindowSizesKey) < order.IndexOf(Prism.WindowRatioKey), "it comes after window.sizes");
         Check(shape != null && (int)shape.Get() == 0 && WindowSizeMath.Shown(1512, 982, Config.Get(Prism.WindowRatioKey)), "never set, it lists every shape");
         bool ratiosRead = shape != null;
