@@ -82,6 +82,11 @@
         <Compile Include="Toolkit\LayoutMath.cs" />
         <Compile Include="Toolkit\WindowSizeMath.cs" />
         <Compile Include="Toolkit\WindowSizes.cs" />
+        <Compile Include="Toolkit\Reel\ReelKit.cs" />
+        <Compile Include="Toolkit\Reel\ReelText.cs" />
+        <Compile Include="Toolkit\Reel\ReelScenery.cs" />
+        <Compile Include="Toolkit\Reel\ReelStage.cs" />
+        <Compile Include="Toolkit\Reel\ReelWheel.cs" />
         <Compile Include="Toolkit\SuiteModel.cs" />
         <Compile Include="Toolkit\SuiteAdapter.cs" />
         <Compile Include="Toolkit\SuiteShell.cs" />

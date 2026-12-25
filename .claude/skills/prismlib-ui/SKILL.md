@@ -256,3 +256,29 @@ the rules are in `Toolkit/UpdateFeed.cs`, without Unity, and tested by `tools/ch
 Canvas, so porting the toast would make our card invisible to Quartz's scan and the two would
 overlap again — the exact bug the convention exists to prevent. That is also why PrismLib.UI still
 carries `RoundedRectGraphic`.
+
+## Animated full pages (`Toolkit/Reel/`)
+
+`ReelStage` is the moving, page-by-page look of Quartz's credits for any mod, with colours passed in as a
+`ReelLook`: give it a list of `ReelSection`s (one page each, `Arrange` for layout, `Pose` for a moment in time).
+Ready parts: `ReelLetters`, `ReelHeading`, `ReelClouds`, `ReelShards`, `ReelPattern`, `ReelTile`, `ReelBand`,
+`ReelBands`. `Jump(page, time)` with `Still` holds one moment for a picture. `new ReelStage(root, pages, brisk: true)`
+turns pages in half a second at one notch of the wheel, with thin marks for dots. Used by the Stats mod (`Stats/UI/`),
+which has a plain look of its own and none of the parts above except the stage, `ReelKit` and `ReelSection`. Quartz still has its own copy in `Quartz/UI/FacetUi/CreditsReel`.
+
+**Large text has round, chewed corners.** Facet samples its fonts at 64 px; drawn at 200 px and more, every corner of a letter turns
+round. `Stats/UI/Big.cs` makes a second `FontAsset` from the same file (`m_SourceFontFilePath`, 180 px, padding 12, atlas 2048)
+with the panel's bold face as its fallback, and gives it to headlines and large numbers only. Its glyphs' `horizontalBearingX`
+is the empty strip to take off when large text should stand exactly on an edge.
+
+**Moving many elements in every frame.** `ReelKit.Box`/`Text` set `UsageHints.DynamicTransform | DynamicColor`, and the element
+that carries all pages has `GroupTransform`. Measured on 13 pages at 3024x1832 (M3 Pro, frame rate uncapped, 95% frame while a
+page turns): 6.5 > 2.6 ms, 4.8 > 2.0 ms, together with the next three. `usageHints` can only be set before the element is on a
+panel; afterwards Unity throws. Roll digits by sliding a strip of 0-9, not by setting `text`; slide a bar (`translate`), not its
+`right`; give parts that change colour an element each, not one `generateVisualContent` redrawn per frame.
+
+**Sapphire limits the editor's frame rate** (`Util/EditorIdle.cs`: default 60, the user's 30 fps) after 1 s without input, also
+under an open window, so an animation there jerks. Stats writes `Sapphire.EditorIdle._lastActive` while it is open. Never save and
+put back `targetFrameRate`/`vSyncCount` around a window: opened while limited, that keeps the limit for good.
+
+Measure motion, not a page at rest: `Stats/Stats/Dev/SelfTest.cs`, mode `speed`, times each frame.
