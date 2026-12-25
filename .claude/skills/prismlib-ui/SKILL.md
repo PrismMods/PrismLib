@@ -221,6 +221,12 @@ shared `Facet.SmoothScroll` only on a change. Since every bridge rewrites that s
 check sets `scroll.smooth` through Config and makes the bridge's copy in the frame it steps, never
 Facet's flag alone (LayoutProbe's `SuiteSmooth`).
 
+The Loading screen group (`load.logo`, `load.bar`; Mac only, on by default when Sapphire is installed) switches
+the two parts of `LoadBar`, which came from Sapphire: `PrismGate` installs its patches and ticks
+it, each bridge copies both switches every frame (`CopyLoading`, its own catch: newer than 1.1.3.0).
+`LoadBar.Hold`/`Show`/`Status` are for a mod that loads something ahead of the game (Sapphire's decorations).
+`LoadTimes` keeps how long each load took, which is what the bar fills by.
+
 The Window group (after `update.restart`) changes the game's own Resolution row, whose list on a MacBook
 has no 16:9 size. `window.sizes` (text) adds sizes to it; `window.ratio` ("16:9", empty = every shape)
 hides the other shapes, the game's own sizes included. `WindowSizeMath` parses and filters (pure, tested in

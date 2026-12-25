@@ -82,6 +82,8 @@
         <Compile Include="Toolkit\LayoutMath.cs" />
         <Compile Include="Toolkit\WindowSizeMath.cs" />
         <Compile Include="Toolkit\WindowSizes.cs" />
+        <Compile Include="Toolkit\LoadTimes.cs" />
+        <Compile Include="Toolkit\LoadBar.cs" />
         <Compile Include="Toolkit\Reel\ReelKit.cs" />
         <Compile Include="Toolkit\Reel\ReelText.cs" />
         <Compile Include="Toolkit\Reel\ReelScenery.cs" />
@@ -123,6 +125,9 @@
         <Compile Include="Toolkit\KeyLayoutEditor.Canvas.cs" />
         <Compile Include="Toolkit\KeyLayoutEditor.Strip.cs" />
         <Compile Include="Toolkit\KeyLayoutSwitcher.cs" />
+    </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Resources\PrismMark.png"><LogicalName>PrismLib.UI.PrismMark.png</LogicalName></EmbeddedResource>
     </ItemGroup>
     <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

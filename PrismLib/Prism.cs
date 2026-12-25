@@ -92,6 +92,14 @@ namespace PrismLib
         public const string WindowRatioKey = "window.ratio";
         private static readonly string[] Ratios = { "All", "16:9", "16:10", "21:9", "4:3" };
 
+        /// The Prism logo and the bar over the game's loads (PrismLib.UI's LoadBar), a switch each. Bridges copy both
+        /// into LoadBar every frame. Never set, each is on when Sapphire is installed: the bar came from there.
+        public const string LoadingLogoKey = "load.logo", LoadingBarKey = "load.bar";
+        public static bool LoadingLogo { get { return Config.GetBool(LoadingLogoKey, HasSapphire); } }
+        public static bool LoadingBar { get { return Config.GetBool(LoadingBarKey, HasSapphire); } }
+
+        private static bool HasSapphire { get { Version v; return IsLoaded("Sapphire", out v); } }
+
         private static bool _ownDescribed;
 
         private static void DescribeOwnSettings()
@@ -158,6 +166,28 @@ namespace PrismLib
             };
             own.Add(Shortcut(Keys.SettingsWindow, "Alt+P", "Prism settings", "Opens this window.", 8));
             own.Add(Shortcut(Keys.DebugWindow, "Alt+D", "Prism debug window", "Opens the window with every Prism mod's log.", 9));
+            // LoadBar draws on a Mac only, so elsewhere its switches would do nothing.
+            if (System.IO.Directory.Exists("/System/Library/CoreServices"))
+            {
+                own.Add(new SettingEntry
+                {
+                    Id = LoadingLogoKey, Kind = SettingKind.Bool, Label = "Prism logo", Page = "Screen", Group = "Loading screen",
+                    Tooltip = "Shows the Prism logo while a level opens or closes.",
+                    Keywords = new[] { "loading", "load", "logo", "screen" },
+                    Order = int.MinValue + 6,
+                    Get = () => LoadingLogo,
+                    Set = v => Config.SetBool(LoadingLogoKey, Convert.ToBoolean(v)),
+                });
+                own.Add(new SettingEntry
+                {
+                    Id = LoadingBarKey, Kind = SettingKind.Bool, Label = "Loading bar", Page = "Screen", Group = "Loading screen",
+                    Tooltip = "Shows a bar that fills while a level opens or closes.",
+                    Keywords = new[] { "loading", "load", "bar", "progress", "screen" },
+                    Order = int.MinValue + 7,
+                    Get = () => LoadingBar,
+                    Set = v => Config.SetBool(LoadingBarKey, Convert.ToBoolean(v)),
+                });
+            }
             Settings.Register(new ModHandle("PrismLib", Version), own);
         }
 

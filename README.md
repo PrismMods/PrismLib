@@ -129,7 +129,8 @@ game's own Resolution setting when they fit the screen. The default list holds t
 a Mac's own list lacks; an empty list adds none. **Aspect ratio** (`window.ratio`, default all) narrows that
 Resolution setting to sizes of one shape. **Prism settings** and **Prism debug window** (`Keys.SettingsWindow`,
 `Keys.DebugWindow`) are the shortcuts to the two shared windows, Alt+P and Alt+D until the player presses
-others.
+others. On a Mac, **Prism logo** and **Loading bar** (`load.logo`, `load.bar`) cover the game's loads; both are
+on by default when Sapphire is installed.
 
 ## PrismLib.UI
 

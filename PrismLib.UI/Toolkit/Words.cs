@@ -211,6 +211,11 @@ namespace PrismLib.UI.Toolkit
             { "Opens this window. Click, then press a key together with Ctrl, Alt or Cmd, or one of F1 to F15.", "이 창을 엽니다. 클릭한 다음 Ctrl, Alt, Cmd와 다른 키를 함께 누르거나 F1~F15 중 하나를 누르십시오." },
             { "Prism debug window", "Prism 디버그 창" },
             { "Opens the window with every Prism mod's log. Click, then press a key together with Ctrl, Alt or Cmd, or one of F1 to F15.", "모든 Prism 모드의 로그가 있는 창을 엽니다. 클릭한 다음 Ctrl, Alt, Cmd와 다른 키를 함께 누르거나 F1~F15 중 하나를 누르십시오." },
+            { "Loading screen", "로딩 화면" },
+            { "Prism logo", "Prism 로고" },
+            { "Shows the Prism logo while a level opens or closes.", "레벨을 열거나 나갈 때 Prism 로고를 표시합니다." },
+            { "Loading bar", "로딩 막대" },
+            { "Shows a bar that fills while a level opens or closes.", "레벨을 열거나 나갈 때 차오르는 막대를 표시합니다." },
             { "Lists only sizes of this shape in the game's Resolution setting. The size in use always stays listed.", "게임의 해상도 설정에 이 비율의 크기만 표시합니다. 지금 쓰는 크기는 항상 표시됩니다." },
             { "Added to the game's Resolution setting when they fit your screen. Add your own, like 2880x1620, or clear this for none. 16:9 sizes suit YouTube.", "화면에 맞는 크기를 게임의 해상도 설정에 추가합니다. 2880x1620처럼 원하는 크기를 더하거나, 비우면 추가하지 않습니다. 유튜브 녹화에는 16:9 크기가 좋습니다." },
         };

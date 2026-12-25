@@ -23,8 +23,10 @@ static class PrismLibTest
     static int Main()
     {
         Prism.Log = _ => { };
-        var a = Prism.Register("Sapphire", new Version(1, 0, 0));
         var b = Prism.Register("Topaz", new Version(2, 3, 0));
+        bool loadingAlone = Prism.LoadingLogo || Prism.LoadingBar;
+        var a = Prism.Register("Sapphire", new Version(1, 0, 0));
+        bool loadingWithSapphire = Prism.LoadingLogo && Prism.LoadingBar;
 
         Console.WriteLine("restart under Celestine");
         string why;
@@ -114,7 +116,8 @@ static class PrismLibTest
         }
         Check(smooth != null && smooth.Kind == SettingKind.Bool && smooth.Page == "General" && smooth.Group == "Animation", "smooth scrolling is PrismLib's Bool, on page General in group Animation");
         Check(order.IndexOf(Prism.AnimKey) < order.IndexOf(Prism.SmoothKey) && order.IndexOf(Prism.SmoothKey) < order.IndexOf(Prism.RestartKey), "it comes after anim.duration and before update.restart");
-        Check(string.Join(",", groups.ToArray()) == ",Animation,Animation,Updates,Window,Window" + ",,", "PrismLib's rows read Show FPS, Animation, Updates, Window and the two shortcuts; the first and the last have no heading");
+        bool onMac = Directory.Exists("/System/Library/CoreServices");   // LoadBar's two switches are a Mac's alone
+        Check(string.Join(",", groups.ToArray()) == ",Animation,Animation,Updates,Window,Window" + (onMac ? ",Loading screen,Loading screen" : "") + ",,", "PrismLib's rows read Show FPS, Animation, Updates, Window, Loading screen and the two shortcuts; the first and the last have no heading");
         foreach (var q in new[] { "smooth", "scroll" })
         {
             found = false;
@@ -130,6 +133,48 @@ static class PrismLibTest
         Check(smooth != null && Words.Own(smooth.Tooltip) == "마우스 휠로 스크롤할 때 모든 Prism 창에서 바로 건너뛰지 않고 부드럽게 움직입니다.", "...and its tooltip");
         Check(smooth != null && Words.Own(smooth.Group) == "애니메이션", "...and its group");
         Words.Language = null;
+
+        Console.WriteLine("loading screen");
+        Check(!loadingAlone, "never set and without Sapphire, neither the logo nor the bar shows");
+        Check(loadingWithSapphire, "never set and with Sapphire, both do");
+        SettingEntry loadLogo = null, loadBar = null; order.Clear();
+        foreach (var kv in Settings.Search(""))
+        {
+            order.Add(kv.Value.Id);
+            if (kv.Value.Id == Prism.LoadingLogoKey && kv.Key == "PrismLib") loadLogo = kv.Value;
+            if (kv.Value.Id == Prism.LoadingBarKey && kv.Key == "PrismLib") loadBar = kv.Value;
+        }
+        if (onMac)
+        {
+            Check(loadLogo != null && loadBar != null && loadLogo.Kind == SettingKind.Bool && loadBar.Kind == SettingKind.Bool && loadLogo.Page == "Screen" && loadLogo.Group == loadBar.Group, "on a Mac each has a switch, in one group");
+            Check(order.IndexOf(Prism.WindowRatioKey) < order.IndexOf(Prism.LoadingLogoKey), "they come after window.ratio");
+            loadLogo.Set(false);
+            Check(!Prism.LoadingLogo && Prism.LoadingBar && !(bool)loadLogo.Get() && (bool)loadBar.Get(), "the logo goes off alone");
+            loadBar.Set(false); loadLogo.Set(true);
+            Check(Prism.LoadingLogo && !Prism.LoadingBar, "and so does the bar");
+            loadLogo.Set(false);
+            Check(!Prism.LoadingLogo && !Prism.LoadingBar, "or both, Sapphire or not");
+            Words.Language = () => "ko";
+            Check(new[] { loadLogo.Label, loadLogo.Tooltip, loadBar.Label, loadBar.Tooltip, loadLogo.Group }.All(t => Words.Own(t) != t), "their texts have Korean strings");
+            Words.Language = null;
+            foreach (var key in new[] { Prism.LoadingLogoKey, Prism.LoadingBarKey }) ((Dictionary<string, string>)cache.GetValue(null)).Remove(key);
+        }
+        else Check(loadLogo == null && loadBar == null, "elsewhere there is nothing to switch");
+
+        Console.WriteLine("how long a load should take");
+        string timesFile = Path.Combine(Path.GetTempPath(), "prismlib-load-times-" + Guid.NewGuid().ToString("N") + ".txt");
+        var times = new LoadTimes(timesFile);
+        Check(times.Expect("open", "a.adofai", 4 << 20) == LoadTimes.Guess, "nothing known: a guess");
+        times.Learn("open", "a.adofai", 4 << 20, 2f);
+        Check(times.Expect("open", "a.adofai", 4 << 20) == 2f, "the same level: as long as last time");
+        Check(times.Expect("open", "b.adofai", 8 << 20) == 4f, "another level: by its size, at the last one's speed");
+        Check(times.Expect("open", "c.adofai", 1) == 0.5f, "a tiny one still gets half a second");
+        Check(times.Expect("open", null, 0) == 2f && times.Expect("scnLevelSelect", null, 0) == LoadTimes.Guess, "no level: as the last of its kind");
+        Check(new LoadTimes(timesFile).Expect("open", "a.adofai", 0) == 2f, "kept on disk");
+        File.WriteAllText(timesFile, "no tab\nopen|a.adofai\tx\nopen|d.adofai\t1.5\n");
+        Check(new LoadTimes(timesFile).Expect("open", "d.adofai", 0) == 1.5f && new LoadTimes(timesFile).Expect("open", "a.adofai", 0) == LoadTimes.Guess, "a broken line is skipped");
+        File.Delete(timesFile);
+        new LoadTimes(null).Learn("open", "a.adofai", 0, 1f);   // no folder: learned for this run only, and nothing thrown
 
         Console.WriteLine("extra window sizes");
         ((Dictionary<string, string>)cache.GetValue(null)).Remove(Prism.WindowSizesKey);
@@ -337,7 +382,7 @@ static class PrismLibTest
             new SettingEntry { Id = "ui.scale", Kind = SettingKind.Float, Label = "UI scale", Get = () => 1.0 },
         });
         Check(Count(Settings.Of("Sapphire")) == 2, "an entry without a getter is dropped");
-        Check(Count(Settings.Search(null)) == 11, "an empty query returns everything from every mod (and PrismLib's own)");
+        Check(Count(Settings.Search(null)) == (onMac ? 13 : 11), "an empty query returns everything from every mod (and PrismLib's own)");
         var hits = new List<KeyValuePair<string, SettingEntry>>(Settings.Search("bpm"));
         Check(hits.Count == 1 && hits[0].Key == "Sapphire", "search finds one setting and names its owner");
         Check(Count(Settings.Search("tempo")) == 1, "a keyword matches when the label does not");
@@ -348,7 +393,7 @@ static class PrismLibTest
         hits[0].Value.Set(true);
         Check(stored && (bool)hits[0].Value.Get(), "Get/Set round-trip through the owning mod");
         a.DescribeSettings(new SettingEntry[0]);
-        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == 9, "re-describing replaces only that mod's entries");
+        Check(Count(Settings.Of("Sapphire")) == 0 && Count(Settings.Search(null)) == (onMac ? 11 : 9), "re-describing replaces only that mod's entries");
 
         Console.WriteLine("guards");
         Check(Guards.Major("2.9.8") == 2 && Guards.Major("3.4.0") == 3 && Guards.Major("10.1") == 10, "Major reads the leading integer");
