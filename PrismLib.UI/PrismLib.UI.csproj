@@ -44,6 +44,8 @@
         <Reference Include="UnityEngine.TextCoreTextEngineModule"><HintPath>$(AdofaiManaged)/UnityEngine.TextCoreTextEngineModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="UnityEngine.TextCoreFontEngineModule"><HintPath>$(AdofaiManaged)/UnityEngine.TextCoreFontEngineModule.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Unity.TextMeshPro"><HintPath>$(AdofaiManaged)/Unity.TextMeshPro.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="Newtonsoft.Json"><HintPath>$(AdofaiManaged)/Newtonsoft.Json.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="System.IO.Compression"><HintPath>$(AdofaiManaged)/System.IO.Compression.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Facet.0.2"><HintPath>../lib/Facet.0.2.dll</HintPath><Private>False</Private></Reference>
     </ItemGroup>
     <ItemGroup>
@@ -51,6 +53,7 @@
         <Compile Include="RoundedRectGraphic.cs" />
         <Compile Include="ToastStack.cs" />
         <Compile Include="Toast.cs" />
+        <Compile Include="ModUpdate.cs" />
         <Compile Include="InfiniteDrag.cs" />
         <Compile Include="Toolkit\Surface.cs" />
         <Compile Include="Toolkit\PrismHost.cs" />
@@ -104,6 +107,7 @@
         <Compile Include="Toolkit\FocusRing.cs" />
         <Compile Include="Toolkit\RowToggle.cs" />
         <Compile Include="Toolkit\RestartPrompt.cs" />
+        <Compile Include="Toolkit\UpdateFeed.cs" />
         <Compile Include="Toolkit\LoaderRestart.cs" />
         <Compile Include="Toolkit\MacFocus.cs" />
         <Compile Include="Toolkit\MacKeys.cs" />

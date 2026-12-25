@@ -248,6 +248,9 @@ helping: a page shell has nothing to put on it before the widgets exist, and `Dr
 `ResizeHandle`, `RoundedRectGraphic`, `PolyGraphic` and `FieldNav` are still what every uGUI panel
 in both mods is built from. Step 3 first, widget by widget.
 
+**A mod updates itself with `ModUpdate`** (Stats, CamDisplay; Topaz, Sapphire and Quartz have their own):
+the rules are in `Toolkit/UpdateFeed.cs`, without Unity, and tested by `tools/check-update.sh`.
+
 **The update toast stays uGUI on purpose.** `ToastStack` is a cross-mod convention keyed on a
 `Canvas` NAMED `<Mod>UpdateToastCanvas`, and Quartz already follows it. A UI Toolkit panel has no
 Canvas, so porting the toast would make our card invisible to Quartz's scan and the two would
