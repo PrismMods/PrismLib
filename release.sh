@@ -26,6 +26,7 @@ FACET=$(sed -n 's:.*<Reference Include="\(Facet\.[0-9]*\.[0-9]*\)".*:\1:p' Prism
 [ -n "$FACET" ] || { echo "no Facet reference in PrismLib.UI/PrismLib.UI.csproj" >&2; exit 1; }
 FACETDLL="lib/$FACET.dll"
 [ -z "$VER" ] || [ -f "$FACETDLL" ] || { echo "$FACETDLL is missing; run tools/update-facet.sh" >&2; exit 1; }
+[ -z "$VER" ] || tools/check-facet.sh "$FACETDLL"
 
 # Taken before stamping: publishing commits with `git add -A`, so anything already uncommitted
 # would ride into the release commit unseen.
