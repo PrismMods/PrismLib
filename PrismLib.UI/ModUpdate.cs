@@ -10,7 +10,8 @@ using UnityEngine;
 namespace PrismLib.UI
 {
     /* A mod that keeps itself up to date: once per session it asks GitHub for the mod's releases, offers a newer one on a toast,
-       and when that is clicked installs it and offers to restart. Being offline is not news and says nothing.
+       and when that is clicked installs it and offers to restart. With Auto it installs it unasked, for the next start of the game, and
+       only says that it did. Being offline is not news and says nothing.
 
        Topaz, Sapphire and Quartz have their own, with pages about it; this is for a mod that has none.
 
@@ -28,6 +29,13 @@ namespace PrismLib.UI
         private UpdateFeed.Release _release;
         private volatile float _progress;
         private bool _asked, _offered;
+        // A mod reloaded while its update comes in has two of these.
+        private static readonly object One = new object();
+        // The bench has releases of its own.
+        internal static string From = "https://api.github.com/repos/PrismMods/";
+
+        /// Installs a newer version without being asked. Set it before the first Tick.
+        public bool Auto { get; set; }
         private Toast _toast;
 
         /// mod: its name, which is also its repository's under PrismMods. asset: how its zip for this loader is called, without the version.
@@ -43,7 +51,7 @@ namespace PrismLib.UI
             // The first frames are busy enough.
             if (!_asked && Time.frameCount > 120) { _asked = true; Work(Check); }
             if (_state == Quiet && _toast == null) return;
-            if (_state == Installed && !_offered)
+            if (_state == Installed && !_offered && !Auto)
             {
                 _offered = true;
                 MethodInfo get = Shared("Get", 2), set = Shared("Set", 2);
@@ -118,16 +126,17 @@ namespace PrismLib.UI
 
         private void Check()
         {
-            _release = UpdateFeed.Newest(System.Text.Encoding.UTF8.GetString(Get("https://api.github.com/repos/PrismMods/" + _mod + "/releases?per_page=30")), _version, _asset);
+            _release = UpdateFeed.Newest(System.Text.Encoding.UTF8.GetString(Get(From + _mod + "/releases?per_page=30")), _version, _asset);
             _log(_release == null ? "update: up to date (" + _version + ")" : "update: " + _release.Tag + " is available");
-            if (_release != null) _state = Found;
+            if (_release == null) return;
+            if (Auto) Install(); else _state = Found;
         }
 
         private void Install()
         {
             byte[] zip = Get(_release.Url);
             if (!UpdateFeed.Matches(zip, _release.Sha256)) throw new InvalidDataException("the download is not the file that was published");
-            UpdateFeed.Unpack(zip, _into, _top);
+            lock (One) UpdateFeed.Unpack(zip, _into, _top);
             _log("update: installed " + _release.Tag + ", from the next start on");
             _state = Installed;
         }

@@ -258,6 +258,7 @@ in both mods is built from. Step 3 first, widget by widget.
 
 **A mod updates itself with `ModUpdate`** (Stats, CamDisplay; Topaz, Sapphire and Quartz have their own):
 the rules are in `Toolkit/UpdateFeed.cs`, without Unity, and tested by `tools/check-update.sh`.
+`Auto = true` (Stats) installs without a click, for the next start; the internal `ModUpdate.From` can point it at a made-up feed.
 
 **The update toast stays uGUI on purpose.** `ToastStack` is a cross-mod convention keyed on a
 `Canvas` NAMED `<Mod>UpdateToastCanvas`, and Quartz already follows it. A UI Toolkit panel has no
