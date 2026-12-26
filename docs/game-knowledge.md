@@ -130,6 +130,8 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
   (`/System/Library/Fonts/AppleSDGothicNeo.ttc`) to the regular and bold fallback tables. Its
   autotest checks glyph presence, not label width. Verified 2026-11-06 (Facet Task 8, FontAsset
   HasCharacters in game). PrismLib.UI gets the fix when it moves onto Facet.
+- **A TextMeshPro text of a mod needs a font with Hangul given to it:** `RDString.GetFontDataForLanguage(SystemLanguage.Korean).fontTMP`
+  (`RDConstants.koreanFontTMPro`, 3.4.0 IL). `ModUpdate` does; a `Toast` of one's own takes it as `Theme.Font`.
 - **Which Unity each game version runs** (read from each build's `globalgamemanagers`, 2026-12-22):
   2.0-2.1 = 2021.2, 2.2-2.5 = 2021.3, **2.6.0-2.9.8 = 2022.3** (2.6.0 2022.3.3f1, 2.9.8 2022.3.62f2),
   3.x = 6000.x (3.3.1 6000.3.10f1). An earlier note here said 2.9.x doesn't run Unity 2022; that was wrong.

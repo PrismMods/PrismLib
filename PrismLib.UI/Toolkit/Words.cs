@@ -97,7 +97,7 @@ namespace PrismLib.UI.Toolkit
         private static bool Owns(string assembly, string owner)
             => assembly != null && assembly.StartsWith(owner, StringComparison.OrdinalIgnoreCase);
 
-        private static bool IsKorean()
+        internal static bool IsKorean()
         {
             try { return Language != null && Language() == "ko"; } catch { return false; }
         }

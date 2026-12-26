@@ -4,6 +4,7 @@ using System.Net;
 using System.Reflection;
 using System.Threading;
 using PrismLib.UI.Toolkit;
+using TMPro;
 using UnityEngine;
 
 namespace PrismLib.UI
@@ -51,7 +52,11 @@ namespace PrismLib.UI
                 if (get == null || set == null) RestartPrompt.Request(_mod, null, null);
                 else RestartPrompt.Request(_mod, () => int.TryParse((string)get.Invoke(null, new object[] { key, null }), out choice) ? choice : RestartPrompt.Ask, v => set.Invoke(null, new object[] { key, v.ToString() }));
             }
-            if (_toast == null) _toast = new Toast(_mod);
+            if (_toast == null)
+            {
+                _toast = new Toast(_mod);
+                _toast.Theme.Font = GameFont();
+            }
             _toast.Set(Said());
             _toast.Tick();
         }
@@ -65,6 +70,23 @@ namespace PrismLib.UI
                     MethodInfo m = a.GetType("PrismLib.Config")?.GetMethod(method, BindingFlags.Public | BindingFlags.Static);
                     return m != null && m.GetParameters().Length == arguments ? m : null;
                 }
+            return null;
+        }
+
+        // TextMeshPro's own default has no Hangul; the game has a font for every language. null (the default) in a game without it.
+        private static TMP_FontAsset GameFont()
+        {
+            try
+            {
+                foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    MethodInfo of = a.GetType("RDString")?.GetMethod("GetFontDataForLanguage", new[] { typeof(SystemLanguage) });
+                    if (of == null) continue;
+                    object data = of.Invoke(null, new object[] { Words.IsKorean() ? SystemLanguage.Korean : SystemLanguage.English });
+                    return data.GetType().GetField("fontTMP")?.GetValue(data) as TMP_FontAsset;
+                }
+            }
+            catch { }
             return null;
         }
 
