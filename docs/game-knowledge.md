@@ -100,6 +100,8 @@ Verified 2026-11-06 (CamDisplay log, real play). Consequences:
 - **A picture of the screen without a hitch:** at `WaitForEndOfFrame`, `ScreenCapture.CaptureScreenshotIntoRenderTexture`, then
   `AsyncGPUReadback`. It comes upside down where `SystemInfo.graphicsUVStartsAtTop` (checked on Metal in the editor, 2026-12-25; not yet
   in the game or on Windows). `CaptureScreenshotAsTexture` waits for the graphics card: not during play. Used by Stats' `UI/Frame.cs`.
+  To leave a uGUI element out of it, set its `canvasRenderer.cull` in `Canvas.willRenderCanvases` for that frame: `enabled` is set again
+  by owners that sync in `LateUpdate` (Quartz's live key viewer image). Checked in the editor, 2026-12-26.
 - **What replaces the open level:** `scnEditor.UndoOrRedo` assigns another `LevelData` to `scnGame.levelData`;
   `scnGame.LoadLevel` and `scnEditor.NewLevel` refill the same object (3.4.0 IL).
   Names come from `RDString.GetWithCheck("HitMargin." + name, out exists)`, colours from
