@@ -5,11 +5,11 @@ PrismLib is the shared library of the Prism mods for *A Dance of Fire and Ice* (
 **Documentation: [prismmods.github.io/docs/prismlib](https://prismmods.github.io/docs/prismlib/)**
 
 - [Install and Reference](https://prismmods.github.io/docs/prismlib/install/)
-- [The bridge class](https://prismmods.github.io/docs/prismlib/bridge/): required before a mod names a PrismLib type.
+- [The Bridge Class](https://prismmods.github.io/docs/prismlib/bridge/): every mod needs one before it can refer to a PrismLib type.
 
 ## Install
 
-Players do not install PrismLib. Each Prism mod [installs and updates it](https://prismmods.github.io/docs/prismlib/install/#player-installation).
+Players do not need to install PrismLib, because each Prism mod [installs and updates it](https://prismmods.github.io/docs/prismlib/install/#player-installation).
 
 ## Build from Source
 
@@ -19,7 +19,7 @@ Players do not install PrismLib. Each Prism mod [installs and updates it](https:
 | `./release.sh` | Builds and runs the self-check. With a version number, it stamps the version and offers to publish. |
 | `tools/check-bridge.sh <Mod.dll> <Namespace.PrismBridge>` | Checks that a built mod loads without `PrismLib.dll`. |
 
-`tools/LayoutProbe` drives the UI in game.
+`tools/LayoutProbe` tests the interface by driving it inside the running game.
 
 ## Notes
 
