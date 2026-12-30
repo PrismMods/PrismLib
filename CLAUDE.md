@@ -72,4 +72,4 @@ A new finding goes into the skill for its area, not back into this file.
 
 ## Commits
 
-Read `agents/commits.md` before any commit or push (format, splitting, no AI co-author lines).
+Read `agents/commits.md` (kept locally, not in the repo) before any commit or push (format, splitting, no AI co-author lines).
